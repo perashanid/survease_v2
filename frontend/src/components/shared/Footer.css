@@ -47,6 +47,20 @@
   background-clip: text;
 }
 
+.footer-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.footer-logo {
+  height: 48px;
+  width: auto;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
 .footer-description {
   font-size: 0.95rem;
   line-height: 1.6;
@@ -231,6 +245,10 @@
     gap: 0;
     margin-bottom: 32px;
   }
+  
+  .footer-logo {
+    height: 40px;
+  }
 
   .footer-section {
     align-items: flex-start;
@@ -325,6 +343,10 @@
   .footer-content {
     gap: 0;
     margin-bottom: 24px;
+  }
+  
+  .footer-logo {
+    height: 36px;
   }
   
   .footer-section {

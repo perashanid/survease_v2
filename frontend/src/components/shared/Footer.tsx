@@ -8,6 +8,7 @@ import {
   FiChevronDown,
   FiChevronUp
 } from 'react-icons/fi';
+import logo from '../../assets/logo.png';
 import './Footer.css';
 
 const Footer: React.FC = () => {
@@ -39,7 +40,10 @@ const Footer: React.FC = () => {
       <div className="container">
         <div className="footer-content">
           <div className="footer-section">
-            <h3 className="footer-title">SurvEase</h3>
+            <div className="footer-brand">
+              <img src={logo} alt="SurvEase Logo" className="footer-logo" />
+              <h3 className="footer-title">SurvEase</h3>
+            </div>
             <p className="footer-description">
               Create, share, and analyze surveys with ease. 
               Build better insights with our powerful survey tools.

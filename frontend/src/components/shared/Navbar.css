@@ -42,8 +42,21 @@
   line-height: 1;
   display: flex;
   align-items: center;
+  gap: 12px;
   min-width: 120px;
   margin-right: 32px;
+}
+
+.navbar-logo {
+  height: 40px;
+  width: auto;
+  object-fit: contain;
+  transition: transform 0.3s ease;
+  flex-shrink: 0;
+}
+
+.navbar-brand:hover .navbar-logo {
+  transform: scale(1.1);
 }
 
 .navbar-brand:hover {
@@ -468,6 +481,10 @@
     min-width: 90px;
   }
   
+  .navbar-logo {
+    height: 32px;
+  }
+  
   .navbar-menu {
     gap: 2px;
   }
@@ -548,6 +565,10 @@
   
   .navbar-brand {
     font-size: 16px;
+  }
+  
+  .navbar-logo {
+    height: 28px;
   }
   
   .navbar-menu {

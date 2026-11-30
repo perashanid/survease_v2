@@ -19,6 +19,7 @@ import {
   FiUser,
   FiZap
 } from 'react-icons/fi';
+import logo from '../../assets/logo.png';
 import './Navbar.css';
 
 const Navbar: React.FC = () => {
@@ -75,7 +76,8 @@ const Navbar: React.FC = () => {
       <nav className="navbar">
         <div className="navbar-container">
           <Link to="/" className="navbar-brand">
-            SurvEase
+            <img src={logo} alt="SurvEase Logo" className="navbar-logo" />
+            <span>SurvEase</span>
           </Link>
           
           <div className="navbar-menu">
