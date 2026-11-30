@@ -25,6 +25,19 @@ import {
   RefreshCw
 } from 'lucide-react';
 
+const STUDY_TYPEWRITER_OPTIONS = [
+  "product feedback survey",
+  "developer experience study",
+  "market validation poll",
+  "customer satisfaction NPS",
+  "academic research thesis",
+  "usability & UX benchmark",
+  "social science experiment",
+  "early-stage founder study",
+  "employee engagement pulse",
+  "consumer behavioral research",
+];
+
 export const HomePage: React.FC = () => {
   const { isAuthenticated } = useAuth();
   const [activeSurveys, setActiveSurveys] = useState<any[]>([]);
@@ -73,14 +86,7 @@ export const HomePage: React.FC = () => {
         title="Research with participants who"
         highlightedText="actually care."
         subtitle="Stop paying for junk data from disengaged survey farms. SurvEase connects you with real peers, academics, and makers on a verified reciprocal exchange network."
-        typewriterItems={[
-          "academic thesis",
-          "developer study",
-          "product survey",
-          "market research",
-          "UX usability test",
-          "social science study",
-        ]}
+        typewriterItems={STUDY_TYPEWRITER_OPTIONS}
         ctaPrimaryText={isAuthenticated ? "Create a Study" : "Start your research"}
         ctaPrimaryLink={isAuthenticated ? "/create" : "/surveys"}
         ctaSecondaryText="Explore Public Queue"
@@ -173,15 +179,15 @@ export const HomePage: React.FC = () => {
                       setDemoSubmitted(false);
                     }}
                     className={`p-3.5 rounded-lg border text-sm flex items-center justify-between cursor-pointer transition-all duration-150 ${demoSelected === idx
-                        ? 'border-emerald-600 bg-emerald-50/50 dark:bg-emerald-950/20 text-zinc-900 dark:text-white font-medium shadow-sm'
-                        : 'border-zinc-200 dark:border-zinc-800 hover:border-zinc-300 dark:hover:border-zinc-700 text-zinc-700 dark:text-zinc-300 bg-white dark:bg-zinc-900'
+                      ? 'border-emerald-600 bg-emerald-50/50 dark:bg-emerald-950/20 text-zinc-900 dark:text-white font-medium shadow-sm'
+                      : 'border-zinc-200 dark:border-zinc-800 hover:border-zinc-300 dark:hover:border-zinc-700 text-zinc-700 dark:text-zinc-300 bg-white dark:bg-zinc-900'
                       }`}
                   >
                     <span>{option}</span>
                     <div
                       className={`w-4 h-4 rounded-full border flex items-center justify-center transition-colors ${demoSelected === idx
-                          ? 'border-emerald-600 bg-emerald-600 text-white'
-                          : 'border-zinc-300 dark:border-zinc-700'
+                        ? 'border-emerald-600 bg-emerald-600 text-white'
+                        : 'border-zinc-300 dark:border-zinc-700'
                         }`}
                     >
                       {demoSelected === idx && <Check className="w-2.5 h-2.5 stroke-[3]" />}
@@ -403,8 +409,8 @@ export const HomePage: React.FC = () => {
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
                 className={`px-4 py-2 text-xs font-semibold rounded-lg transition-all ${activeTab === tab.id
-                    ? 'bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white shadow-sm'
-                    : 'text-zinc-500 hover:text-zinc-900 dark:hover:text-white'
+                  ? 'bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white shadow-sm'
+                  : 'text-zinc-500 hover:text-zinc-900 dark:hover:text-white'
                   }`}
               >
                 {tab.label}
@@ -468,10 +474,10 @@ export const HomePage: React.FC = () => {
                   <div
                     key={num}
                     className={`p-2.5 rounded border text-xs font-bold font-mono transition-colors cursor-pointer ${num >= 9
-                        ? 'border-emerald-500/40 text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/20'
-                        : num <= 6
-                          ? 'border-zinc-200 dark:border-zinc-800 text-zinc-600 hover:border-zinc-400'
-                          : 'border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-white hover:border-zinc-400'
+                      ? 'border-emerald-500/40 text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/20'
+                      : num <= 6
+                        ? 'border-zinc-200 dark:border-zinc-800 text-zinc-600 hover:border-zinc-400'
+                        : 'border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-white hover:border-zinc-400'
                       }`}
                   >
                     {num}
