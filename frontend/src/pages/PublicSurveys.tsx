@@ -2,14 +2,21 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { SurveyService } from '../services/surveyService';
 import { useAuth } from '../contexts/AuthContext';
-import { motion } from 'framer-motion';
-import { 
-  FiSearch, FiX, FiUser, FiCalendar, FiBarChart2, 
-  FiDownload, FiChevronLeft, FiChevronRight, FiAlertCircle,
-  FiCheckCircle, FiInfo, FiHelpCircle, FiStar, FiTrendingUp
-} from 'react-icons/fi';
-import './PublicSurveys.css';
-import './ImportDialog.css';
+import { useToast } from '../components/shared/ToastContainer';
+import {
+  Search,
+  Sparkles,
+  ChevronLeft,
+  ChevronRight,
+  User,
+  Calendar,
+  ArrowRight,
+  Copy,
+  Zap,
+  HelpCircle,
+  FileQuestion,
+  Filter
+} from 'lucide-react';
 
 interface PublicSurvey {
   id: string;
@@ -17,580 +24,244 @@ interface PublicSurvey {
   description?: string;
   slug: string;
   tags?: string[];
-  url?: string;
   created_at: string;
   response_count: number;
-  import_count?: number;
-  allow_import?: boolean;
-  questions?: any[];
   author?: {
     name: string;
   };
+  boost?: {
+    bonusPoints: number;
+  };
 }
 
-const PublicSurveys: React.FC = () => {
+export const PublicSurveys: React.FC = () => {
   const { isAuthenticated } = useAuth();
+  const toast = useToast();
   const [surveys, setSurveys] = useState<PublicSurvey[]>([]);
   const [featuredSurveys, setFeaturedSurveys] = useState<PublicSurvey[]>([]);
-  const [trendingSurveys, setTrendingSurveys] = useState<PublicSurvey[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
-  const [importingId, setImportingId] = useState<string | null>(null);
-  const [importSuccess, setImportSuccess] = useState<string | null>(null);
-  const [showImportDialog, setShowImportDialog] = useState<PublicSurvey | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
-  const [filteredSurveys, setFilteredSurveys] = useState<PublicSurvey[]>([]);
-
-  const [isFetching, setIsFetching] = useState(false);
 
   useEffect(() => {
-    if (!isFetching) {
-      setIsFetching(true);
-      fetchSurveys();
-      fetchFeaturedSurveys();
-      fetchTrendingSurveys();
-    }
+    fetchSurveys();
   }, [page]);
-
-  useEffect(() => {
-    if (searchTerm.trim() === '') {
-      setFilteredSurveys(surveys);
-    } else {
-      const filtered = surveys.filter(survey =>
-        survey.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        (survey.description && survey.description.toLowerCase().includes(searchTerm.toLowerCase())) ||
-        (survey.author?.name && survey.author.name.toLowerCase().includes(searchTerm.toLowerCase())) ||
-        (survey.tags && survey.tags.some((tag: string) => tag.toLowerCase().includes(searchTerm.toLowerCase())))
-      );
-      setFilteredSurveys(filtered);
-    }
-  }, [surveys, searchTerm]);
 
   const fetchSurveys = async () => {
     try {
       setLoading(true);
-      const pageSize = parseInt(import.meta.env.VITE_PUBLIC_SURVEYS_PER_PAGE) || 9;
-      const data = await SurveyService.getPublicSurveys(page, pageSize);
-      setSurveys(data.surveys as PublicSurvey[]);
-      setTotalPages(data.pagination.pages);
-    } catch (err: any) {
-      console.error('Error fetching surveys:', err);
-      if (err.response?.status !== 429) {
-        setError('Failed to load surveys: ' + (err.message || 'Unknown error'));
+      const data = await SurveyService.getPublicSurveys(page, 9);
+      setSurveys((data.surveys as unknown as PublicSurvey[]) || []);
+      setTotalPages(data.pagination?.pages || 1);
+      
+      // Also get featured if on page 1
+      if (page === 1) {
+        try {
+          const featured = await SurveyService.getFeaturedSurveys(3);
+          setFeaturedSurveys((featured.surveys as unknown as PublicSurvey[]) || []);
+        } catch {
+          // Non-critical
+        }
       }
+    } catch (err: any) {
+      console.error('Error fetching public surveys:', err);
+      toast.error('Failed to load surveys');
     } finally {
       setLoading(false);
-      setIsFetching(false);
     }
   };
 
-  const fetchFeaturedSurveys = async () => {
-    try {
-      const data = await SurveyService.getFeaturedSurveys(6);
-      setFeaturedSurveys(data.surveys as PublicSurvey[]);
-    } catch (err: any) {
-      console.error('Error fetching featured surveys:', err);
-    }
-  };
-
-  const fetchTrendingSurveys = async () => {
-    try {
-      const data = await SurveyService.getTrendingSurveys(6);
-      setTrendingSurveys(data.surveys as PublicSurvey[]);
-    } catch (err: any) {
-      console.error('Error fetching trending surveys:', err);
-    }
-  };
-
-  const handlePageChange = (newPage: number) => {
-    if (newPage >= 1 && newPage <= totalPages) {
-      setPage(newPage);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-  };
-
-  const handleImportClick = (survey: PublicSurvey) => {
-    setShowImportDialog(survey);
-  };
-
-  const handleImportConfirm = async () => {
-    if (!showImportDialog) return;
-
-    try {
-      setImportingId(showImportDialog.id);
-      await SurveyService.importSurvey(showImportDialog.id);
-      setImportSuccess(`Successfully imported "${showImportDialog.title}"!`);
-      setShowImportDialog(null);
-      
-      setTimeout(() => setImportSuccess(null), 5000);
-    } catch (err: any) {
-      console.error('Import error:', err);
-      setError('Failed to import survey: ' + (err.message || 'Unknown error'));
-    } finally {
-      setImportingId(null);
-    }
-  };
-
-  const handleImportCancel = () => {
-    setShowImportDialog(null);
-  };
+  const filteredSurveys = surveys.filter((s) => {
+    const term = searchTerm.toLowerCase();
+    return (
+      s.title.toLowerCase().includes(term) ||
+      (s.description && s.description.toLowerCase().includes(term)) ||
+      (s.tags && s.tags.some((t) => t.toLowerCase().includes(term)))
+    );
+  });
 
   return (
-    <div className="public-surveys">
-      <div className="container">
-        <motion.div 
-          className="page-header"
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-        >
-          <h1>Public Surveys</h1>
-          <p>Discover and participate in surveys created by our community</p>
-          
-          <div className="search-container">
-            <div className="search-input-wrapper">
-              <FiSearch className="search-icon" />
-              <input
-                type="text"
-                placeholder="Search surveys by title, description, author, or tags..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="search-input"
-              />
-              {searchTerm && (
-                <button
-                  onClick={() => setSearchTerm('')}
-                  className="clear-search"
-                  aria-label="Clear search"
-                >
-                  <FiX />
-                </button>
-              )}
-            </div>
-            {searchTerm && (
-              <div className="search-results-info">
-                Showing {filteredSurveys.length} of {surveys.length} surveys
-                {filteredSurveys.length === 0 && (
-                  <span className="no-results"> - No matches found</span>
-                )}
-              </div>
-            )}
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 w-full animate-fade-in">
+      {/* Page Title & Search */}
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-8 border-b border-slate-200 dark:border-slate-800">
+        <div>
+          <h1 className="text-3xl font-black text-slate-900 dark:text-white tracking-tight">
+            Explore Community Surveys
+          </h1>
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-xl">
+            Answer surveys created by fellow researchers, educators, and makers to earn points and boost your own visibility.
+          </p>
+        </div>
+
+        <div className="flex items-center gap-3 w-full md:w-auto">
+          <div className="relative flex-1 md:w-80">
+            <Search className="absolute left-3.5 top-3 w-4 h-4 text-slate-400" />
+            <input
+              type="text"
+              placeholder="Search by keyword, topic, or tag..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="w-full pl-10 pr-4 py-2.5 rounded-xl text-sm border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500 shadow-sm"
+            />
           </div>
-        </motion.div>
-
-        {/* Featured Surveys Section */}
-        {!searchTerm && page === 1 && featuredSurveys.length > 0 && (
-          <motion.div 
-            className="featured-section"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.2 }}
+          <Link
+            to="/surveys/boosted"
+            className="btn-secondary px-4 py-2.5 text-xs font-semibold flex items-center gap-1.5 shrink-0"
           >
-            <div className="section-header">
-              <h2><FiStar /> Featured Surveys</h2>
-              <p>Hand-picked surveys curated by our team</p>
-            </div>
-            <div className="featured-grid">
-              {featuredSurveys.map((survey, index) => (
-                <motion.div 
-                  key={survey.id} 
-                  className="survey-card featured-card"
-                  initial={{ opacity: 0, scale: 0.95 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ delay: index * 0.1 }}
-                  whileHover={{ y: -8 }}
-                >
-                  <div className="featured-badge">
-                    <FiStar /> Featured
-                  </div>
-                  <div className="survey-content">
-                    <h3 className="survey-title">{survey.title}</h3>
-                    {survey.description && (
-                      <p className="survey-description">{survey.description}</p>
-                    )}
-                    {survey.tags && survey.tags.length > 0 && (
-                      <div className="survey-tags">
-                        {survey.tags.map((tag: string, idx: number) => (
-                          <span key={idx} className="survey-tag">{tag}</span>
-                        ))}
-                      </div>
-                    )}
-                    <div className="survey-meta">
-                      <span className="meta-item">
-                        <FiUser /> {survey.author?.name || 'Anonymous'}
-                      </span>
-                      <span className="meta-item">
-                        <FiBarChart2 /> {survey.response_count} responses
-                      </span>
-                    </div>
-                  </div>
-                  <div className="survey-actions">
-                    <Link to={`/survey/${survey.slug}`} className="btn btn-primary">
-                      Take Survey
-                    </Link>
-                    <Link to={`/public-survey-analytics/${survey.id}`} className="btn btn-outline btn-sm">
-                      <FiBarChart2 /> Analytics
-                    </Link>
-                  </div>
-                </motion.div>
-              ))}
-            </div>
-          </motion.div>
-        )}
-
-        {/* Trending Surveys Section */}
-        {!searchTerm && page === 1 && trendingSurveys.length > 0 && (
-          <motion.div 
-            className="trending-section"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.3 }}
-          >
-            <div className="section-header">
-              <h2><FiTrendingUp /> Trending Now</h2>
-              <p>Most popular surveys in the last 24 hours</p>
-            </div>
-            <div className="trending-grid">
-              {trendingSurveys.map((survey, index) => (
-                <motion.div 
-                  key={survey.id} 
-                  className="survey-card trending-card"
-                  initial={{ opacity: 0, x: -20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: index * 0.1 }}
-                  whileHover={{ y: -8 }}
-                >
-                  <div className="trending-badge">
-                    <FiTrendingUp /> Trending
-                  </div>
-                  <div className="survey-content">
-                    <h3 className="survey-title">{survey.title}</h3>
-                    {survey.description && (
-                      <p className="survey-description">{survey.description}</p>
-                    )}
-                    <div className="survey-meta">
-                      <span className="meta-item">
-                        <FiUser /> {survey.author?.name || 'Anonymous'}
-                      </span>
-                      <span className="meta-item">
-                        <FiBarChart2 /> {survey.response_count} responses
-                      </span>
-                    </div>
-                  </div>
-                  <div className="survey-actions">
-                    <Link to={`/survey/${survey.slug}`} className="btn btn-primary">
-                      Take Survey
-                    </Link>
-                    <Link to={`/public-survey-analytics/${survey.id}`} className="btn btn-outline btn-sm">
-                      <FiBarChart2 /> Analytics
-                    </Link>
-                  </div>
-                </motion.div>
-              ))}
-            </div>
-          </motion.div>
-        )}
-
-        {error && (
-          <motion.div 
-            className="error"
-            initial={{ opacity: 0, x: -20 }}
-            animate={{ opacity: 1, x: 0 }}
-          >
-            <FiAlertCircle /> {error}
-          </motion.div>
-        )}
-        
-        {importSuccess && (
-          <motion.div 
-            className="success"
-            initial={{ opacity: 0, x: -20 }}
-            animate={{ opacity: 1, x: 0 }}
-          >
-            <FiCheckCircle /> {importSuccess}
-          </motion.div>
-        )}
-
-        {loading ? (
-          <div className="loading">
-            <div className="spinner"></div>
-          </div>
-        ) : filteredSurveys.length === 0 && searchTerm ? (
-          <motion.div 
-            className="empty-state"
-            initial={{ opacity: 0, scale: 0.9 }}
-            animate={{ opacity: 1, scale: 1 }}
-          >
-            <div className="empty-icon"><FiSearch /></div>
-            <h3>No surveys found</h3>
-            <p>No surveys match your search for "{searchTerm}"</p>
-            <button 
-              className="btn btn-outline"
-              onClick={() => setSearchTerm('')}
-            >
-              Clear Search
-            </button>
-          </motion.div>
-        ) : surveys.length === 0 ? (
-          <motion.div 
-            className="empty-state"
-            initial={{ opacity: 0, scale: 0.9 }}
-            animate={{ opacity: 1, scale: 1 }}
-          >
-            <div className="empty-icon"><FiBarChart2 /></div>
-            <h3>No Public Surveys Yet</h3>
-            <p>Be the first to create a public survey!</p>
-            <Link to="/create" className="btn btn-primary">
-              Create Survey
-            </Link>
-          </motion.div>
-        ) : (
-          <>
-            <div className="surveys-grid">
-              {filteredSurveys.map((survey, index) => (
-                <motion.div 
-                  key={survey.id} 
-                  className="survey-card"
-                  initial={{ opacity: 0, y: 15 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, margin: "-50px" }}
-                  transition={{ duration: 0.3, delay: Math.min(index * 0.03, 0.3), ease: "easeOut" }}
-                  whileHover={{ y: -8, transition: { duration: 0.2 } }}
-                >
-                  <div className="survey-content">
-                    <h3 className="survey-title">{survey.title}</h3>
-                    {survey.description && (
-                      <p className="survey-description">{survey.description}</p>
-                    )}
-                    {survey.tags && survey.tags.length > 0 && (
-                      <div className="survey-tags">
-                        {survey.tags.map((tag: string, idx: number) => (
-                          <span key={idx} className="survey-tag">{tag}</span>
-                        ))}
-                      </div>
-                    )}
-                    <div className="survey-meta">
-                      <div className="meta-row">
-                        <span className="meta-item">
-                          <FiUser /> By {survey.author?.name || 'Anonymous'}
-                        </span>
-                        <span className="meta-item">
-                          <FiCalendar /> {new Date(survey.created_at).toLocaleDateString()}
-                        </span>
-                      </div>
-                      <div className="meta-row">
-                        <span className="meta-item">
-                          <FiBarChart2 /> {survey.response_count} responses
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                  <div className="survey-actions">
-                    <Link
-                      to={`/survey/${survey.slug}`}
-                      className="btn btn-primary"
-                    >
-                      Take Survey
-                    </Link>
-                    <Link
-                      to={`/public-survey-analytics/${survey.id}`}
-                      className="btn btn-outline btn-sm"
-                      title="View survey analytics"
-                    >
-                      <FiBarChart2 /> Analytics
-                    </Link>
-                    {isAuthenticated && survey.allow_import && (
-                      <button
-                        onClick={() => handleImportClick(survey)}
-                        disabled={importingId === survey.id}
-                        className="btn btn-outline"
-                      >
-                        {importingId === survey.id ? 'Importing...' : <><FiDownload /> Import</>}
-                      </button>
-                    )}
-                  </div>
-                </motion.div>
-              ))}
-            </div>
-
-            {totalPages > 1 && !searchTerm && (
-              <motion.div 
-                className="pagination"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ delay: 0.3 }}
-              >
-                <button
-                  onClick={() => handlePageChange(page - 1)}
-                  disabled={page === 1}
-                  className="btn btn-outline"
-                >
-                  <FiChevronLeft /> Previous
-                </button>
-                <div className="page-numbers">
-                  {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-                    let pageNum;
-                    if (totalPages <= 5) {
-                      pageNum = i + 1;
-                    } else if (page <= 3) {
-                      pageNum = i + 1;
-                    } else if (page >= totalPages - 2) {
-                      pageNum = totalPages - 4 + i;
-                    } else {
-                      pageNum = page - 2 + i;
-                    }
-                    return (
-                      <button
-                        key={pageNum}
-                        onClick={() => handlePageChange(pageNum)}
-                        className={`btn ${page === pageNum ? 'btn-primary' : 'btn-outline'}`}
-                      >
-                        {pageNum}
-                      </button>
-                    );
-                  })}
-                </div>
-                <button
-                  onClick={() => handlePageChange(page + 1)}
-                  disabled={page === totalPages}
-                  className="btn btn-outline"
-                >
-                  Next <FiChevronRight />
-                </button>
-              </motion.div>
-            )}
-          </>
-        )}
+            <Zap className="w-3.5 h-3.5 text-amber-500 fill-current" />
+            <span>Boosted</span>
+          </Link>
+        </div>
       </div>
 
-      {showImportDialog && (
-        <motion.div 
-          className="modal-overlay"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-        >
-          <motion.div 
-            className="modal-content"
-            initial={{ scale: 0.9, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            exit={{ scale: 0.9, opacity: 0 }}
-          >
-            <div className="import-dialog">
-              <div className="import-dialog-header">
-                <h3>Import Survey</h3>
-                <button 
-                  className="close-btn"
-                  onClick={handleImportCancel}
-                  aria-label="Close dialog"
+      {/* Featured Strip */}
+      {featuredSurveys.length > 0 && !searchTerm && (
+        <div className="my-8">
+          <div className="flex items-center gap-2 mb-4">
+            <Sparkles className="w-4 h-4 text-emerald-500" />
+            <h2 className="text-sm font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+              Featured This Week
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            {featuredSurveys.map((survey) => (
+              <div
+                key={survey.id}
+                className="p-6 rounded-3xl bg-gradient-to-br from-emerald-500/10 via-teal-500/5 to-transparent border border-emerald-500/20 shadow-sm flex flex-col justify-between"
+              >
+                <div>
+                  <div className="flex justify-between items-center mb-2">
+                    <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">Featured</span>
+                    <span className="text-xs text-slate-500 font-medium">
+                      {survey.response_count || 0} responses
+                    </span>
+                  </div>
+                  <h3 className="text-base font-bold text-slate-900 dark:text-white line-clamp-1 mb-1">
+                    {survey.title}
+                  </h3>
+                  <p className="text-xs text-slate-600 dark:text-slate-400 line-clamp-2">
+                    {survey.description || 'Participate and share your valuable thoughts.'}
+                  </p>
+                </div>
+                <Link
+                  to={`/survey/${survey.slug}`}
+                  className="mt-4 btn-primary py-2 px-4 text-xs font-semibold flex items-center justify-center gap-1.5"
                 >
-                  <FiX />
-                </button>
+                  <span>Answer Now</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </Link>
               </div>
-              
-              <div className="import-dialog-body">
-                <div className="survey-preview">
-                  <div className="preview-header">
-                    <h4>{showImportDialog.title}</h4>
-                    <div className="preview-badge">
-                      <FiBarChart2 /> Public Survey
-                    </div>
-                  </div>
-                  
-                  {showImportDialog.description && (
-                    <p className="survey-description">{showImportDialog.description}</p>
-                  )}
-                  
-                  <div className="survey-details">
-                    <div className="detail-item">
-                      <div className="detail-icon"><FiHelpCircle /></div>
-                      <div className="detail-content">
-                        <span className="detail-label">Questions</span>
-                        <span className="detail-value">{showImportDialog.questions?.length || 0}</span>
-                      </div>
-                    </div>
-                    <div className="detail-item">
-                      <div className="detail-icon"><FiBarChart2 /></div>
-                      <div className="detail-content">
-                        <span className="detail-label">Responses</span>
-                        <span className="detail-value">{showImportDialog.response_count}</span>
-                      </div>
-                    </div>
-                    <div className="detail-item">
-                      <div className="detail-icon"><FiUser /></div>
-                      <div className="detail-content">
-                        <span className="detail-label">Author</span>
-                        <span className="detail-value">{showImportDialog.author?.name || 'Anonymous'}</span>
-                      </div>
-                    </div>
-                    <div className="detail-item">
-                      <div className="detail-icon"><FiCalendar /></div>
-                      <div className="detail-content">
-                        <span className="detail-label">Created</span>
-                        <span className="detail-value">{new Date(showImportDialog.created_at).toLocaleDateString()}</span>
-                      </div>
-                    </div>
-                  </div>
-                  
-                  {showImportDialog.questions && showImportDialog.questions.length > 0 && (
-                    <div className="questions-preview">
-                      <h5>Questions Preview</h5>
-                      <div className="questions-list">
-                        {showImportDialog.questions.slice(0, 3).map((question: any, index: number) => (
-                          <div key={index} className="question-item">
-                            <span className="question-number">Q{index + 1}</span>
-                            <div className="question-content">
-                              <p className="question-text">{question.question}</p>
-                              <span className="question-type">{question.type.replace('_', ' ')}</span>
-                            </div>
-                          </div>
-                        ))}
-                        {showImportDialog.questions.length > 3 && (
-                          <div className="more-questions">
-                            +{showImportDialog.questions.length - 3} more questions
-                          </div>
-                        )}
-                      </div>
-                    </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Surveys Grid */}
+      {loading ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 my-8">
+          {[1, 2, 3, 4, 5, 6].map((i) => (
+            <div
+              key={i}
+              className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 animate-pulse space-y-4"
+            >
+              <div className="h-4 bg-slate-200 dark:bg-slate-800 rounded w-3/4" />
+              <div className="h-3 bg-slate-200 dark:bg-slate-800 rounded w-1/2" />
+              <div className="h-8 bg-slate-100 dark:bg-slate-800 rounded-xl mt-6" />
+            </div>
+          ))}
+        </div>
+      ) : filteredSurveys.length === 0 ? (
+        <div className="text-center py-20 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl my-8">
+          <FileQuestion className="w-12 h-12 text-slate-300 dark:text-slate-600 mx-auto mb-3" />
+          <h3 className="text-lg font-bold text-slate-800 dark:text-slate-200">No matching surveys</h3>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-sm mx-auto">
+            We couldn't find any public surveys matching "{searchTerm}". Try a different keyword!
+          </p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 my-8">
+          {filteredSurveys.map((survey) => (
+            <div
+              key={survey.id}
+              className="flex flex-col justify-between p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm hover:shadow-card-hover transition-all"
+            >
+              <div>
+                <div className="flex items-center justify-between gap-2 mb-3">
+                  <span className="text-xs text-slate-400 flex items-center gap-1">
+                    <Calendar className="w-3 h-3" />
+                    <span>{new Date(survey.created_at).toLocaleDateString()}</span>
+                  </span>
+                  {survey.boost && survey.boost.bonusPoints > 0 && (
+                    <span className="text-[11px] font-bold text-amber-600 dark:text-amber-400 flex items-center gap-1">
+                      <Zap className="w-3 h-3 fill-current" />
+                      <span>+{survey.boost.bonusPoints} pts</span>
+                    </span>
                   )}
                 </div>
-                
-                <div className="import-info">
-                  <div className="info-box">
-                    <div className="info-icon"><FiInfo /></div>
-                    <div className="info-text">
-                      <p><strong>What happens when you import?</strong></p>
-                      <ul>
-                        <li>A copy of this survey will be added to your dashboard</li>
-                        <li>The imported survey will be private by default</li>
-                        <li>You can customize and modify the imported survey</li>
-                        <li>No existing responses will be copied</li>
-                      </ul>
-                    </div>
+
+                <h3 className="text-lg font-bold text-slate-900 dark:text-white line-clamp-1 mb-1">
+                  {survey.title}
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-2 min-h-[32px] mb-4">
+                  {survey.description || 'Take a moment to provide your feedback on this topic.'}
+                </p>
+
+                {survey.tags && survey.tags.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 mb-4">
+                    {survey.tags.slice(0, 3).map((tag, idx) => (
+                      <span
+                        key={idx}
+                        className="px-2 py-0.5 rounded-lg text-[10px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
+                      >
+                        #{tag}
+                      </span>
+                    ))}
                   </div>
-                </div>
+                )}
               </div>
-              
-              <div className="import-dialog-footer">
-                <button 
-                  className="btn btn-outline"
-                  onClick={handleImportCancel}
+
+              <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                <span className="text-xs font-semibold text-slate-500">
+                  {survey.response_count || 0} filled
+                </span>
+                <Link
+                  to={`/survey/${survey.slug}`}
+                  className="btn-primary py-2 px-4 text-xs font-semibold flex items-center gap-1.5"
                 >
-                  Cancel
-                </button>
-                <button 
-                  className="btn btn-primary"
-                  onClick={handleImportConfirm}
-                  disabled={importingId === showImportDialog.id}
-                >
-                  {importingId === showImportDialog.id ? 'Importing...' : <><FiDownload /> Import Survey</>}
-                </button>
+                  <span>Take Survey</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </Link>
               </div>
             </div>
-          </motion.div>
-        </motion.div>
+          ))}
+        </div>
+      )}
+
+      {/* Pagination */}
+      {totalPages > 1 && (
+        <div className="flex items-center justify-center gap-3 pt-6 border-t border-slate-200 dark:border-slate-800">
+          <button
+            onClick={() => setPage((p) => Math.max(1, p - 1))}
+            disabled={page === 1}
+            className="btn-secondary px-3 py-2 text-xs font-semibold flex items-center gap-1 disabled:opacity-40"
+          >
+            <ChevronLeft className="w-4 h-4" />
+            <span>Previous</span>
+          </button>
+          <span className="text-xs font-medium text-slate-600 dark:text-slate-400">
+            Page {page} of {totalPages}
+          </span>
+          <button
+            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+            disabled={page === totalPages}
+            className="btn-secondary px-3 py-2 text-xs font-semibold flex items-center gap-1 disabled:opacity-40"
+          >
+            <span>Next</span>
+            <ChevronRight className="w-4 h-4" />
+          </button>
+        </div>
       )}
     </div>
   );

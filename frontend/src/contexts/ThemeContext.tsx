@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 
-type ThemeMode = 'light' | 'dark' | 'system';
-type ActualTheme = 'light' | 'dark';
+export type ThemeMode = 'light' | 'dark' | 'system';
+export type ActualTheme = 'light' | 'dark';
 
 interface ThemeContextType {
   themeMode: ThemeMode;
@@ -39,22 +39,27 @@ const getActualTheme = (mode: ThemeMode): ActualTheme => {
   return mode;
 };
 
+const applyThemeToDOM = (theme: ActualTheme) => {
+  document.documentElement.setAttribute('data-theme', theme);
+  if (theme === 'dark') {
+    document.documentElement.classList.add('dark');
+  } else {
+    document.documentElement.classList.remove('dark');
+  }
+};
+
 export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
   const [themeMode, setThemeModeState] = useState<ThemeMode>(() => {
-    // Check localStorage first
     const savedTheme = localStorage.getItem('theme-mode') as ThemeMode;
     if (savedTheme && ['light', 'dark', 'system'].includes(savedTheme)) {
       return savedTheme;
     }
-    
-    // Default to light mode instead of system
     return 'light';
   });
 
   const [actualTheme, setActualTheme] = useState<ActualTheme>(() => {
     const initial = getActualTheme(themeMode);
-    // Apply theme immediately before React renders
-    document.documentElement.setAttribute('data-theme', initial);
+    applyThemeToDOM(initial);
     return initial;
   });
 
@@ -63,51 +68,32 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
     if (typeof window === 'undefined') return;
 
     const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-    
     const handleSystemThemeChange = (e: MediaQueryListEvent) => {
       if (themeMode === 'system') {
         const newTheme = e.matches ? 'dark' : 'light';
         setActualTheme(newTheme);
-        document.documentElement.setAttribute('data-theme', newTheme);
+        applyThemeToDOM(newTheme);
       }
     };
 
     mediaQuery.addEventListener('change', handleSystemThemeChange);
-    
     return () => {
       mediaQuery.removeEventListener('change', handleSystemThemeChange);
     };
   }, [themeMode]);
 
-  // Update actual theme when theme mode changes
   useEffect(() => {
     const newActualTheme = getActualTheme(themeMode);
-    console.log('Theme changing:', { themeMode, newActualTheme });
     setActualTheme(newActualTheme);
-    document.documentElement.setAttribute('data-theme', newActualTheme);
+    applyThemeToDOM(newActualTheme);
     localStorage.setItem('theme-mode', themeMode);
-    console.log('Applied theme to document:', document.documentElement.getAttribute('data-theme'));
   }, [themeMode]);
-
-  // Apply theme immediately on mount
-  useEffect(() => {
-    const initialTheme = getActualTheme(themeMode);
-    console.log('Initial theme on mount:', { themeMode, initialTheme });
-    document.documentElement.setAttribute('data-theme', initialTheme);
-  }, []);
 
   const toggleTheme = () => {
     setThemeModeState(prev => {
-      switch (prev) {
-        case 'light':
-          return 'dark';
-        case 'dark':
-          return 'system';
-        case 'system':
-          return 'light';
-        default:
-          return 'light';
-      }
+      if (prev === 'light') return 'dark';
+      if (prev === 'dark') return 'system';
+      return 'light';
     });
   };
 
@@ -115,16 +101,16 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
     setThemeModeState(mode);
   };
 
-  const value: ThemeContextType = {
-    themeMode,
-    actualTheme,
-    toggleTheme,
-    setThemeMode,
-    isDark: actualTheme === 'dark'
-  };
-
   return (
-    <ThemeContext.Provider value={value}>
+    <ThemeContext.Provider
+      value={{
+        themeMode,
+        actualTheme,
+        toggleTheme,
+        setThemeMode,
+        isDark: actualTheme === 'dark',
+      }}
+    >
       {children}
     </ThemeContext.Provider>
   );

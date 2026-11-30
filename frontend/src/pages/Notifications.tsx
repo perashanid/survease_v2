@@ -1,13 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate, Navigate } from 'react-router-dom';
+import { Navigate, Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useNotifications } from '../contexts/NotificationContext';
-import { FiBell, FiCheck, FiTrash2, FiCheckCircle } from 'react-icons/fi';
-import './Notifications.css';
+import { Bell, Check, CheckCheck, Trash2, Calendar, ExternalLink } from 'lucide-react';
 
-interface Notification {
+interface NotificationItem {
   id: string;
-  type: 'new_survey' | 'survey_contribution' | 'survey_response' | 'system' | 'points_earned' | 'response_locked' | 'response_unlocked' | 'reciprocal_complete' | 'custom_link_used' | 'survey_boosted' | 'boost_expiring';
+  type: string;
   title: string;
   message: string;
   is_read: boolean;
@@ -17,16 +16,12 @@ interface Notification {
     title: string;
     slug: string;
   };
-  related_user?: {
-    name: string;
-  };
 }
 
-const Notifications: React.FC = () => {
-  const navigate = useNavigate();
+export const Notifications: React.FC = () => {
   const { isAuthenticated, loading: authLoading } = useAuth();
-  const { unreadCount, markAsRead: contextMarkAsRead, markAllAsRead: contextMarkAllAsRead } = useNotifications();
-  const [notifications, setNotifications] = useState<Notification[]>([]);
+  const { markAsRead: contextMarkRead, markAllAsRead: contextMarkAllRead } = useNotifications();
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<'all' | 'unread'>('all');
 
@@ -38,203 +33,145 @@ const Notifications: React.FC = () => {
 
   const fetchNotifications = async () => {
     try {
+      setLoading(true);
       const token = localStorage.getItem('accessToken');
-      if (!token) {
-        return;
-      }
+      if (!token) return;
 
-      const url = filter === 'unread' 
-        ? `${import.meta.env.VITE_API_BASE_URL}/notifications?unread=true`
-        : `${import.meta.env.VITE_API_BASE_URL}/notifications`;
-
-      const response = await fetch(url, {
-        headers: {
-          'Authorization': `Bearer ${token}`
-        }
+      const apiUrl = import.meta.env.VITE_API_BASE_URL || '/api';
+      const url = filter === 'unread' ? `${apiUrl}/notifications?unread=true` : `${apiUrl}/notifications`;
+      const res = await fetch(url, {
+        headers: { Authorization: `Bearer ${token}` },
       });
-
-      if (response.ok) {
-        const data = await response.json();
-        setNotifications(data.data.notifications);
-        // unreadCount is managed by context, no need to set it here
+      if (res.ok) {
+        const data = await res.json();
+        setNotifications(data.data.notifications || []);
       }
     } catch (err) {
-      console.error('Failed to fetch notifications:', err);
+      console.error(err);
     } finally {
       setLoading(false);
     }
   };
 
-  const markAsRead = async (id: string) => {
-    try {
-      await contextMarkAsRead(id);
-      setNotifications(notifications.map(n => 
-        n.id === id ? { ...n, is_read: true } : n
-      ));
-    } catch (err) {
-      console.error('Failed to mark notification as read:', err);
-    }
+  const handleMarkAsRead = async (id: string) => {
+    await contextMarkRead(id);
+    setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, is_read: true } : n)));
   };
 
-  const markAllAsRead = async () => {
-    try {
-      await contextMarkAllAsRead();
-      setNotifications(notifications.map(n => ({ ...n, is_read: true })));
-    } catch (err) {
-      console.error('Failed to mark all as read:', err);
-    }
+  const handleMarkAllRead = async () => {
+    await contextMarkAllRead();
+    setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true })));
   };
 
-  const deleteNotification = async (id: string) => {
-    try {
-      const token = localStorage.getItem('accessToken');
-      await fetch(`${import.meta.env.VITE_API_BASE_URL}/notifications/${id}`, {
-        method: 'DELETE',
-        headers: {
-          'Authorization': `Bearer ${token}`
-        }
-      });
-
-      setNotifications(notifications.filter(n => n.id !== id));
-    } catch (err) {
-      console.error('Failed to delete notification:', err);
-    }
-  };
-
-  const handleNotificationClick = (notification: Notification) => {
-    if (!notification.is_read) {
-      markAsRead(notification.id);
-    }
-
-    if (notification.related_survey) {
-      if (notification.type === 'survey_contribution') {
-        // Navigate to profile to see pending contributions
-        navigate('/profile');
-      } else {
-        // Navigate to survey
-        navigate(`/survey/${notification.related_survey.slug}`);
-      }
-    }
-  };
-
-  const getNotificationIcon = (type: string) => {
-    switch (type) {
-      case 'new_survey':
-        return '📋';
-      case 'survey_contribution':
-        return '🤝';
-      case 'survey_response':
-        return '✅';
-      default:
-        return '🔔';
-    }
-  };
-
-  const formatDate = (dateString: string) => {
-    const date = new Date(dateString);
-    const now = new Date();
-    const diffMs = now.getTime() - date.getTime();
-    const diffMins = Math.floor(diffMs / 60000);
-    const diffHours = Math.floor(diffMs / 3600000);
-    const diffDays = Math.floor(diffMs / 86400000);
-
-    if (diffMins < 1) return 'Just now';
-    if (diffMins < 60) return `${diffMins}m ago`;
-    if (diffHours < 24) return `${diffHours}h ago`;
-    if (diffDays < 7) return `${diffDays}d ago`;
-    return date.toLocaleDateString();
-  };
-
-  if (authLoading) {
-    return <div className="notifications-loading">Loading...</div>;
-  }
-
-  if (!isAuthenticated) {
+  if (!authLoading && !isAuthenticated) {
     return <Navigate to="/" replace />;
   }
 
-  if (loading) {
-    return <div className="notifications-loading">Loading notifications...</div>;
-  }
-
   return (
-    <div className="notifications-container">
-      <div className="notifications-header">
-        <div className="header-left">
-          <FiBell size={28} />
-          <h1>Notifications</h1>
-          {unreadCount > 0 && (
-            <span className="unread-badge">{unreadCount}</span>
-          )}
+    <div className="max-w-4xl mx-auto px-4 sm:px-6 py-10 w-full animate-fade-in">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-8 gap-4 border-b border-slate-200 dark:border-slate-800">
+        <div>
+          <h1 className="text-3xl font-black text-slate-900 dark:text-white tracking-tight">
+            Notifications
+          </h1>
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+            Stay up to date on new responses, earned points, and boost activity.
+          </p>
         </div>
-        <div className="header-actions">
-          <button 
-            className={`filter-button ${filter === 'all' ? 'active' : ''}`}
-            onClick={() => setFilter('all')}
-          >
-            All
-          </button>
-          <button 
-            className={`filter-button ${filter === 'unread' ? 'active' : ''}`}
-            onClick={() => setFilter('unread')}
-          >
-            Unread
-          </button>
-          {unreadCount > 0 && (
-            <button className="mark-all-button" onClick={markAllAsRead}>
-              <FiCheckCircle /> Mark all as read
+
+        <div className="flex items-center gap-2">
+          <div className="flex p-1 rounded-xl bg-slate-100 dark:bg-slate-800">
+            <button
+              onClick={() => setFilter('all')}
+              className={`px-3 py-1.5 text-xs font-semibold rounded-lg ${
+                filter === 'all'
+                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm'
+                  : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              All
             </button>
-          )}
+            <button
+              onClick={() => setFilter('unread')}
+              className={`px-3 py-1.5 text-xs font-semibold rounded-lg ${
+                filter === 'unread'
+                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm'
+                  : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              Unread
+            </button>
+          </div>
+
+          <button
+            onClick={handleMarkAllRead}
+            className="btn-secondary px-3 py-1.5 text-xs font-semibold flex items-center gap-1.5"
+          >
+            <CheckCheck className="w-3.5 h-3.5 text-emerald-500" />
+            <span>Mark all read</span>
+          </button>
         </div>
       </div>
 
-      <div className="notifications-list">
-        {notifications.length === 0 ? (
-          <div className="no-notifications">
-            <FiBell size={48} />
-            <p>No notifications yet</p>
+      <div className="my-8">
+        {loading ? (
+          <div className="space-y-3">
+            {[1, 2, 3].map((i) => (
+              <div
+                key={i}
+                className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 animate-pulse h-20"
+              />
+            ))}
+          </div>
+        ) : notifications.length === 0 ? (
+          <div className="text-center py-16 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl">
+            <Bell className="w-12 h-12 text-slate-300 dark:text-slate-600 mx-auto mb-3" />
+            <h3 className="text-lg font-bold text-slate-900 dark:text-white">You're all caught up!</h3>
+            <p className="text-xs text-slate-500 mt-1">No notifications matching your filter.</p>
           </div>
         ) : (
-          notifications.map(notification => (
-            <div 
-              key={notification.id}
-              className={`notification-item ${!notification.is_read ? 'unread' : ''}`}
-              onClick={() => handleNotificationClick(notification)}
-            >
-              <div className="notification-icon">
-                {getNotificationIcon(notification.type)}
-              </div>
-              <div className="notification-content">
-                <div className="notification-title">{notification.title}</div>
-                <div className="notification-message">{notification.message}</div>
-                <div className="notification-time">{formatDate(notification.created_at)}</div>
-              </div>
-              <div className="notification-actions">
-                {!notification.is_read && (
-                  <button 
-                    className="action-button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      markAsRead(notification.id);
-                    }}
-                    title="Mark as read"
+          <div className="space-y-3">
+            {notifications.map((n) => (
+              <div
+                key={n.id}
+                className={`p-5 rounded-2xl border transition-all flex items-start justify-between gap-4 ${
+                  !n.is_read
+                    ? 'bg-emerald-50/50 dark:bg-emerald-950/20 border-emerald-500/30'
+                    : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800'
+                }`}
+              >
+                <div>
+                  <div className="flex items-center gap-2 mb-1">
+                    {!n.is_read && <span className="w-2 h-2 rounded-full bg-emerald-500" />}
+                    <h4 className="text-sm font-bold text-slate-900 dark:text-white">{n.title}</h4>
+                    <span className="text-[11px] text-slate-400">
+                      {new Date(n.created_at).toLocaleDateString()}
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">{n.message}</p>
+                  {n.related_survey && (
+                    <Link
+                      to={`/survey-analytics/${n.related_survey.id}`}
+                      className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:underline"
+                    >
+                      <span>View Survey</span>
+                      <ExternalLink className="w-3 h-3" />
+                    </Link>
+                  )}
+                </div>
+
+                {!n.is_read && (
+                  <button
+                    onClick={() => handleMarkAsRead(n.id)}
+                    className="p-1.5 rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-slate-100 dark:hover:bg-slate-800"
+                    title="Mark read"
                   >
-                    <FiCheck />
+                    <Check className="w-4 h-4" />
                   </button>
                 )}
-                <button 
-                  className="action-button delete"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    deleteNotification(notification.id);
-                  }}
-                  title="Delete"
-                >
-                  <FiTrash2 />
-                </button>
               </div>
-            </div>
-          ))
+            ))}
+          </div>
         )}
       </div>
     </div>

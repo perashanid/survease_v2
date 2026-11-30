@@ -1,24 +1,27 @@
+/* Segment Comparison — Sleek Modern Tech */
+
 .segment-comparison {
   background: var(--color-surface);
-  border-radius: 8px;
+  border-radius: 14px;
   padding: 24px;
   box-shadow: 0 1px 3px var(--color-shadow-light);
   border: 1px solid var(--color-border);
 }
 
 .segment-comparison-header {
-  margin-bottom: 20px;
+  margin-bottom: 22px;
 }
 
 .segment-comparison-title {
-  font-size: 18px;
-  font-weight: 600;
+  font-size: 1.125rem;
+  font-weight: 700;
   color: var(--color-text-primary);
-  margin-bottom: 12px;
+  margin-bottom: 6px;
+  letter-spacing: -0.01em;
 }
 
 .segment-comparison-subtitle {
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--color-text-secondary);
   margin-bottom: 16px;
 }
@@ -34,26 +37,35 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 12px;
-  border-radius: 20px;
-  font-size: 13px;
+  padding: 6px 14px;
+  border-radius: 9999px;
+  font-size: 0.8125rem;
   font-weight: 500;
   cursor: pointer;
-  transition: all 0.2s;
-  border: 2px solid transparent;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  border: 1px solid var(--color-border);
   background: var(--color-surface-elevated);
+  color: var(--color-text-primary);
+}
+
+.segment-chip:hover {
+  border-color: var(--color-border-highlight);
+  background: var(--color-surface-hover);
 }
 
 .segment-chip.selected {
-  border-color: currentColor;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  border-color: var(--color-primary);
+  background: var(--color-primary-50);
+  color: var(--color-primary);
+  box-shadow: 0 0 0 1px var(--color-primary);
 }
 
 .segment-chip-color {
-  width: 16px;
-  height: 16px;
+  width: 14px;
+  height: 14px;
   border-radius: 50%;
-  border: 2px solid white;
+  border: 2px solid var(--color-surface);
+  flex-shrink: 0;
 }
 
 .segment-chip-remove {
@@ -62,13 +74,21 @@
   color: inherit;
   cursor: pointer;
   padding: 0;
-  font-size: 16px;
+  font-size: 0.9375rem;
   line-height: 1;
+  display: flex;
+  align-items: center;
+  opacity: 0.7;
+  transition: opacity 0.15s ease;
+}
+
+.segment-chip-remove:hover {
+  opacity: 1;
 }
 
 .comparison-limit-note {
-  font-size: 12px;
-  color: var(--color-text-secondary);
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
   margin-top: 8px;
 }
 
@@ -80,25 +100,27 @@
 
 .comparison-table th,
 .comparison-table td {
-  padding: 12px;
+  padding: 12px 16px;
   text-align: left;
   border-bottom: 1px solid var(--color-border);
 }
 
 .comparison-table th {
-  background: var(--color-background);
+  background: var(--color-surface-elevated);
   font-weight: 600;
   color: var(--color-text-secondary);
-  font-size: 13px;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
 }
 
 .comparison-table td {
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--color-text-primary);
 }
 
 .comparison-table tr:hover {
-  background: var(--color-background);
+  background: var(--color-surface-hover);
 }
 
 .metric-cell {
@@ -106,7 +128,7 @@
 }
 
 .best-value {
-  color: #10b981;
+  color: var(--color-primary);
   font-weight: 600;
 }
 
@@ -125,6 +147,7 @@
 .comparison-empty-icon {
   font-size: 48px;
   margin-bottom: 12px;
+  opacity: 0.5;
 }
 
 .comparison-loading {

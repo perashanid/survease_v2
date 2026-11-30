@@ -1,8 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { usePoints } from '../../contexts/PointsContext';
-import { FiZap } from 'react-icons/fi';
+import { Zap } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import './PointsBadge.css';
 
 const PointsBadge: React.FC = () => {
   const { points, loading, refreshPoints } = usePoints();
@@ -10,17 +9,14 @@ const PointsBadge: React.FC = () => {
   const [prevPoints, setPrevPoints] = useState<number | null>(null);
 
   useEffect(() => {
-    // Load points only once when component mounts
-    console.log('[PointsBadge] Component mounted, loading points...');
     refreshPoints();
   }, []);
 
   useEffect(() => {
-    // Trigger animation when points change
     if (points && prevPoints !== null && points.total_points !== prevPoints) {
-      console.log('[PointsBadge] Points changed from', prevPoints, 'to', points.total_points);
       setIsUpdating(true);
-      setTimeout(() => setIsUpdating(false), 1000);
+      const timer = setTimeout(() => setIsUpdating(false), 800);
+      return () => clearTimeout(timer);
     }
     if (points) {
       setPrevPoints(points.total_points);
@@ -32,13 +28,15 @@ const PointsBadge: React.FC = () => {
   }
 
   return (
-    <Link 
-      to="/points" 
-      className={`points-badge ${isUpdating ? 'updating' : ''}`} 
-      title="View your points"
+    <Link
+      to="/points"
+      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-mono font-medium border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-800/60 text-zinc-800 dark:text-zinc-200 hover:border-zinc-300 dark:hover:border-zinc-700 transition-colors ${
+        isUpdating ? 'border-amber-500' : ''
+      }`}
+      title="View your reciprocal balance"
     >
-      <FiZap className="points-icon" />
-      <span className="points-value">{points.total_points}</span>
+      <Zap className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 fill-current" />
+      <span>{points.total_points.toLocaleString()} pts</span>
     </Link>
   );
 };

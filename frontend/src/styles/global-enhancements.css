@@ -38,9 +38,13 @@ html {
 }
 
 /* Focus Outline Enhancement */
-:focus {
+:focus:not(.password-toggle) {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
+}
+
+.password-toggle:focus {
+  outline: none !important;
 }
 
 /* Image Optimization */
@@ -91,12 +95,10 @@ select:focus {
 
 /* Loading State */
 .loading-skeleton {
-  background: linear-gradient(
-    90deg,
-    var(--color-surface) 0%,
-    var(--color-border-light) 50%,
-    var(--color-surface) 100%
-  );
+  background: linear-gradient(90deg,
+      var(--color-surface) 0%,
+      var(--color-border-light) 50%,
+      var(--color-surface) 100%);
   background-size: 200% 100%;
   animation: loading 1.5s ease-in-out infinite;
 }
@@ -105,6 +107,7 @@ select:focus {
   0% {
     background-position: 200% 0;
   }
+
   100% {
     background-position: -200% 0;
   }

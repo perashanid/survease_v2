@@ -1,47 +1,60 @@
+/* Question Performance Table — Sleek Modern Tech */
+
 .question-table-container {
   width: 100%;
   overflow-x: auto;
-  background: var(--color-surface, white);
-  border-radius: 8px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  box-shadow: 0 1px 3px var(--color-shadow-light);
 }
 
 .question-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 
 .question-table thead {
-  background: var(--color-surface-elevated, #f9fafb);
-  border-bottom: 2px solid var(--color-border, #e5e7eb);
+  background: var(--color-surface-elevated);
+  border-bottom: 1px solid var(--color-border);
 }
 
 .question-table th {
-  padding: 12px 16px;
+  padding: 14px 18px;
   text-align: left;
   font-weight: 600;
-  color: var(--color-text-primary, #374151);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-text-secondary);
   white-space: nowrap;
 }
 
 .question-table th.sortable {
   cursor: pointer;
   user-select: none;
+  transition: background 0.15s ease, color 0.15s ease;
 }
 
 .question-table th.sortable:hover {
-  background: var(--color-border, #f3f4f6);
+  background: var(--color-surface-hover);
+  color: var(--color-text-primary);
 }
 
 .question-table td {
-  padding: 12px 16px;
-  border-bottom: 1px solid var(--color-border, #e5e7eb);
-  color: var(--color-text-primary, #1f2937);
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-text-primary);
+  vertical-align: middle;
+}
+
+.question-table tbody tr {
+  transition: background 0.15s ease;
 }
 
 .question-table tbody tr:hover {
-  background: var(--color-surface-elevated, #f9fafb);
+  background: var(--color-surface-hover);
 }
 
 .question-table tbody tr.clickable {
@@ -49,36 +62,42 @@
 }
 
 .question-table tbody tr.problematic {
-  background: #fef2f2;
+  background: rgba(239, 68, 68, 0.06);
 }
 
 .question-table tbody tr.problematic:hover {
-  background: #fee2e2;
+  background: rgba(239, 68, 68, 0.12);
 }
 
 .question-text {
-  max-width: 300px;
+  max-width: 320px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font-weight: 500;
 }
 
 .question-type {
-  display: inline-block;
-  padding: 4px 8px;
-  background: #e0e7ff;
-  color: #4338ca;
-  border-radius: 4px;
-  font-size: 12px;
-  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  background: var(--color-primary-50);
+  color: var(--color-primary);
+  border: 1px solid var(--color-primary-100);
+  border-radius: 6px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
 }
 
 .completion-bar-container {
   position: relative;
   width: 100%;
+  min-width: 120px;
   height: 24px;
-  background: var(--color-border, #f3f4f6);
-  border-radius: 4px;
+  background: var(--color-surface-elevated);
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
   overflow: hidden;
 }
 
@@ -87,8 +106,9 @@
   left: 0;
   top: 0;
   height: 100%;
-  background: linear-gradient(90deg, #10b981, #34d399);
-  transition: width 0.3s ease;
+  background: linear-gradient(90deg, var(--color-primary), #34d399);
+  transition: width 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  border-radius: 5px;
 }
 
 .completion-text {
@@ -96,21 +116,23 @@
   left: 50%;
   top: 50%;
   transform: translate(-50%, -50%);
-  font-size: 12px;
-  font-weight: 600;
-  color: #1f2937;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #ffffff;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
   z-index: 1;
+  pointer-events: none;
 }
 
 .warning {
-  color: #dc2626;
+  color: var(--color-error);
   font-weight: 600;
 }
 
 .table-empty {
   text-align: center;
-  padding: 40px;
-  color: var(--color-text-muted, #9ca3af);
-  background: var(--color-surface, white);
-  border-radius: 8px;
+  padding: 48px;
+  color: var(--color-text-muted);
+  background: var(--color-surface);
+  border-radius: 14px;
 }

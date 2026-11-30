@@ -1,170 +1,43 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Link } from 'react-router-dom';
-import { 
-  FiLinkedin, 
-  FiGithub, 
-  FiMail, 
-  FiHeart,
-  FiChevronDown,
-  FiChevronUp
-} from 'react-icons/fi';
 import logo from '../../assets/logo.png';
-import './Footer.css';
 
-const Footer: React.FC = () => {
-  const currentYear = new Date().getFullYear();
-  const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set());
-  const [isMobile, setIsMobile] = useState(window.innerWidth <= 768);
-
-  React.useEffect(() => {
-    const handleResize = () => {
-      setIsMobile(window.innerWidth <= 768);
-    };
-    
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, []);
-
-  const toggleSection = (section: string) => {
-    const newExpanded = new Set(expandedSections);
-    if (newExpanded.has(section)) {
-      newExpanded.delete(section);
-    } else {
-      newExpanded.add(section);
-    }
-    setExpandedSections(newExpanded);
-  };
-
+export const Footer: React.FC = () => {
   return (
-    <footer className="footer">
-      <div className="container">
-        <div className="footer-content">
-          <div className="footer-section">
-            <div className="footer-brand">
-              <img src={logo} alt="SurvEase Logo" className="footer-logo" />
-              <h3 className="footer-title">SurvEase</h3>
-            </div>
-            <p className="footer-description">
-              Create, share, and analyze surveys with ease. 
-              Build better insights with our powerful survey tools.
-            </p>
-            <div className="footer-social">
-              <a href="mailto:shanidsajjatuz@gmail.com" className="social-link" aria-label="Email" target="_blank" rel="noopener noreferrer">
-                <FiMail />
-              </a>
-              <a href="https://www.linkedin.com/in/shanid-sajjatuz-islam" className="social-link" aria-label="LinkedIn" target="_blank" rel="noopener noreferrer">
-                <FiLinkedin />
-              </a>
-              <a href="https://github.com/perashanid" className="social-link" aria-label="GitHub" target="_blank" rel="noopener noreferrer">
-                <FiGithub />
-              </a>
-            </div>
+    <footer className="w-full border-t border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 mt-auto">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6 pb-8 border-b border-zinc-100 dark:border-zinc-800/80 text-xs text-zinc-500">
+          <div className="flex items-center gap-3">
+            <img src={logo} alt="SurvEase" className="w-5 h-5 object-contain" />
+            <span className="font-heading font-bold text-sm text-zinc-900 dark:text-white">
+              SurvEase
+            </span>
+            <span className="text-zinc-300 dark:text-zinc-700">|</span>
+            <span>Reciprocal Research Protocol</span>
           </div>
 
-          <div className="footer-section">
-            <h4 
-              className="footer-section-title"
-              onClick={() => isMobile && toggleSection('platform')}
-              style={{ cursor: isMobile ? 'pointer' : 'default' }}
-            >
-              Platform
-              {isMobile && (
-                <span className="toggle-icon">
-                  {expandedSections.has('platform') ? <FiChevronUp /> : <FiChevronDown />}
-                </span>
-              )}
-            </h4>
-            <ul className={`footer-links ${isMobile && !expandedSections.has('platform') ? 'collapsed' : ''}`}>
-              <li><Link to="/">Home</Link></li>
-              <li><Link to="/surveys">Public Surveys</Link></li>
-              <li><Link to="/dashboard">Dashboard</Link></li>
-              <li><Link to="/create">Create Survey</Link></li>
-              <li><Link to="/analytics">Analytics</Link></li>
-            </ul>
-          </div>
-
-          <div className="footer-section">
-            <h4 
-              className="footer-section-title"
-              onClick={() => isMobile && toggleSection('resources')}
-              style={{ cursor: isMobile ? 'pointer' : 'default' }}
-            >
-              Resources
-              {isMobile && (
-                <span className="toggle-icon">
-                  {expandedSections.has('resources') ? <FiChevronUp /> : <FiChevronDown />}
-                </span>
-              )}
-            </h4>
-            <ul className={`footer-links ${isMobile && !expandedSections.has('resources') ? 'collapsed' : ''}`}>
-              <li><Link to="/documentation">Documentation</Link></li>
-              <li><Link to="/api-reference">API Reference</Link></li>
-              <li><Link to="/tutorials">Tutorials</Link></li>
-              <li><Link to="/best-practices">Best Practices</Link></li>
-              <li><Link to="/community">Community</Link></li>
-            </ul>
-          </div>
-
-          <div className="footer-section">
-            <h4 
-              className="footer-section-title"
-              onClick={() => isMobile && toggleSection('support')}
-              style={{ cursor: isMobile ? 'pointer' : 'default' }}
-            >
-              Support
-              {isMobile && (
-                <span className="toggle-icon">
-                  {expandedSections.has('support') ? <FiChevronUp /> : <FiChevronDown />}
-                </span>
-              )}
-            </h4>
-            <ul className={`footer-links ${isMobile && !expandedSections.has('support') ? 'collapsed' : ''}`}>
-              <li><Link to="/contact">Contact Us</Link></li>
-              <li><Link to="/help-center">Help Center</Link></li>
-              <li><Link to="/status">Status Page</Link></li>
-              <li><Link to="/report-bug">Report Bug</Link></li>
-              <li><Link to="/feature-request">Feature Request</Link></li>
-            </ul>
-          </div>
-
-          <div className="footer-section">
-            <h4 
-              className="footer-section-title"
-              onClick={() => isMobile && toggleSection('legal')}
-              style={{ cursor: isMobile ? 'pointer' : 'default' }}
-            >
-              Legal
-              {isMobile && (
-                <span className="toggle-icon">
-                  {expandedSections.has('legal') ? <FiChevronUp /> : <FiChevronDown />}
-                </span>
-              )}
-            </h4>
-            <ul className={`footer-links ${isMobile && !expandedSections.has('legal') ? 'collapsed' : ''}`}>
-              <li><Link to="/privacy">Privacy Policy</Link></li>
-              <li><Link to="/terms">Terms of Service</Link></li>
-              <li><Link to="/cookies">Cookie Policy</Link></li>
-              <li><Link to="/gdpr">GDPR</Link></li>
-              <li><Link to="/accessibility">Accessibility</Link></li>
-            </ul>
+          <div className="flex flex-wrap items-center gap-6">
+            <Link to="/surveys" className="hover:text-zinc-900 dark:hover:text-white transition-colors">
+              Public Directory
+            </Link>
+            <Link to="/surveys/boosted" className="hover:text-zinc-900 dark:hover:text-white transition-colors">
+              Boosted Queue
+            </Link>
+            <Link to="/points" className="hover:text-zinc-900 dark:hover:text-white transition-colors">
+              Points Mechanism
+            </Link>
+            <Link to="/contact" className="hover:text-zinc-900 dark:hover:text-white transition-colors">
+              Contact
+            </Link>
+            <Link to="/privacy" className="hover:text-zinc-900 dark:hover:text-white transition-colors">
+              Privacy & Data Ethics
+            </Link>
           </div>
         </div>
 
-        <div className="footer-bottom">
-          <div className="footer-bottom-content">
-            <p className="footer-copyright">
-              © {currentYear} SurvEase. Made with <FiHeart className="heart-icon" /> for better insights.
-            </p>
-            <div className="footer-bottom-links">
-              <Link to="/privacy">Privacy</Link>
-              <span className="separator">•</span>
-              <Link to="/terms">Terms</Link>
-              <span className="separator">•</span>
-              <Link to="/contact">Contact</Link>
-              <span className="separator">•</span>
-              <Link to="/help-center">Support</Link>
-            </div>
-          </div>
+        <div className="pt-6 flex flex-col sm:flex-row items-center justify-between text-xs text-zinc-400 gap-2">
+          <p>© {new Date().getFullYear()} SurvEase. Authentic peer research data.</p>
+          <p className="font-mono text-[11px]">System Status: Operational</p>
         </div>
       </div>
     </footer>

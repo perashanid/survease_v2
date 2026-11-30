@@ -41,7 +41,7 @@
     --color-border: #000000;
     --color-text-primary: #000000;
   }
-  
+
   :root[data-theme="dark"] {
     --color-border: #ffffff;
     --color-text-primary: #ffffff;
@@ -50,6 +50,7 @@
 
 /* Reduced Motion Support */
 @media (prefers-reduced-motion: reduce) {
+
   *,
   *::before,
   *::after {
@@ -61,13 +62,19 @@
 }
 
 /* Keyboard Navigation Indicators */
-button:focus-visible,
+button:not(.password-toggle):focus-visible,
 a:focus-visible,
 input:focus-visible,
 textarea:focus-visible,
 select:focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
+}
+
+button.password-toggle:focus,
+button.password-toggle:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
 }
 
 /* Ensure sufficient color contrast */

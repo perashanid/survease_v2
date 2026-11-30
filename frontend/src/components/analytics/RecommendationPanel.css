@@ -1,19 +1,24 @@
+/* Recommendation Panel — Sleek Modern Tech */
+
 .recommendation-panel {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 16px;
 }
 
 .recommendation-card {
-  background: var(--color-surface-elevated);
-  border-radius: 12px;
-  padding: 20px;
+  background: var(--color-surface);
+  border-radius: 14px;
+  padding: 22px;
   border: 1px solid var(--color-border);
-  transition: all 0.3s ease;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 1px 3px var(--color-shadow-light);
 }
 
 .recommendation-card:hover {
-  box-shadow: 0 4px 12px var(--color-shadow-medium);
+  border-color: var(--color-border-highlight);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px var(--color-shadow-medium);
 }
 
 .recommendation-header {
@@ -21,7 +26,7 @@
   justify-content: space-between;
   align-items: center;
   cursor: pointer;
-  margin-bottom: 15px;
+  margin-bottom: 12px;
 }
 
 .header-left {
@@ -32,13 +37,17 @@
 }
 
 .priority-icon {
-  font-size: 24px;
+  font-size: 1.5rem;
+  display: flex;
+  align-items: center;
 }
 
 .recommendation-header h3 {
   margin: 0;
-  font-size: 18px;
+  font-size: 1.0625rem;
+  font-weight: 600;
   color: var(--color-text-primary);
+  letter-spacing: -0.01em;
 }
 
 .header-right {
@@ -48,12 +57,13 @@
 }
 
 .priority-badge {
-  padding: 4px 12px;
-  border-radius: 12px;
-  color: white;
-  font-size: 11px;
+  padding: 4px 10px;
+  border-radius: 9999px;
+  color: #ffffff;
+  font-size: 0.6875rem;
   font-weight: 700;
-  letter-spacing: 0.5px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
 }
 
 .priority-badge.high {
@@ -65,52 +75,59 @@
 }
 
 .priority-badge.low {
-  background: var(--color-info);
+  background: var(--color-primary);
 }
 
 .expand-button {
-  background: none;
+  background: transparent;
   border: none;
   color: var(--color-text-muted);
   cursor: pointer;
-  font-size: 16px;
-  padding: 4px 8px;
-  transition: transform 0.3s ease;
+  font-size: 1rem;
+  padding: 6px;
+  border-radius: 6px;
+  transition: all 0.15s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .expand-button:hover {
   color: var(--color-text-primary);
+  background: var(--color-surface-hover);
 }
 
 .recommendation-description {
-  font-size: 15px;
+  font-size: 0.9375rem;
   color: var(--color-text-secondary);
   line-height: 1.6;
   margin: 0;
 }
 
 .recommendation-details {
-  margin-top: 20px;
-  padding-top: 20px;
+  margin-top: 18px;
+  padding-top: 18px;
   border-top: 1px solid var(--color-border);
 }
 
 .reasoning-section,
 .actions-section {
-  margin-bottom: 20px;
+  margin-bottom: 18px;
 }
 
 .reasoning-section h4,
 .actions-section h4 {
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--color-text-primary);
-  margin-bottom: 10px;
+  margin-bottom: 8px;
   font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
 
 .reasoning-section p {
-  font-size: 14px;
-  color: var(--color-text-muted);
+  font-size: 0.875rem;
+  color: var(--color-text-secondary);
   line-height: 1.6;
   margin: 0;
 }
@@ -119,16 +136,22 @@
   list-style: none;
   padding: 0;
   margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 .actions-list li {
-  padding: 10px 12px;
-  margin-bottom: 8px;
-  background: var(--color-surface);
+  padding: 12px 14px;
+  background: var(--color-surface-elevated);
   border-left: 3px solid var(--color-primary);
-  border-radius: 4px;
-  font-size: 14px;
+  border: 1px solid var(--color-border);
+  border-left-width: 3px;
+  border-left-color: var(--color-primary);
+  border-radius: 8px;
+  font-size: 0.875rem;
   color: var(--color-text-primary);
+  line-height: 1.5;
 }
 
 .actions-list li:last-child {

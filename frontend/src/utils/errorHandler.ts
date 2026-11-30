@@ -136,7 +136,7 @@ export const formatValidationErrors = (error: any): Record<string, string> => {
  * Log error to console (development) or error tracking service (production)
  */
 export const logError = (error: any, context?: any): void => {
-  if (process.env.NODE_ENV === 'development') {
+  if (import.meta.env.DEV) {
     console.error('Error:', error);
     if (context) {
       console.error('Context:', context);

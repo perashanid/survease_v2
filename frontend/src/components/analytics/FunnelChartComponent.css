@@ -1,17 +1,21 @@
+/* Funnel Chart Component — Sleek Modern Tech */
+
 .funnel-container {
-  padding: 20px;
+  padding: 24px;
   width: 100%;
-  background: transparent !important;
+  background: transparent;
+  box-sizing: border-box;
 }
 
 .funnel-empty {
   text-align: center;
-  padding: 40px;
-  color: var(--color-text-secondary);
+  padding: 48px;
+  color: var(--color-text-muted);
+  font-size: 0.9375rem;
 }
 
 .funnel-stage {
-  margin-bottom: 20px;
+  margin-bottom: 22px;
 }
 
 .funnel-stage-header {
@@ -22,21 +26,22 @@
 }
 
 .funnel-stage-number {
-  background: var(--gradient-primary);
-  color: white;
+  background: var(--color-primary);
+  color: #ffffff;
   width: 24px;
   height: 24px;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 0.75rem;
+  font-weight: 700;
   flex-shrink: 0;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
 }
 
 .funnel-stage-text {
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--color-text-primary);
   font-weight: 500;
 }
@@ -45,37 +50,41 @@
   width: 100%;
   background: var(--color-surface-elevated);
   border: 1px solid var(--color-border);
-  border-radius: 8px;
+  border-radius: 10px;
   overflow: hidden;
   height: 40px;
+  box-shadow: inset 0 1px 2px var(--color-shadow-light);
 }
 
 .funnel-bar {
   height: 100%;
-  background: linear-gradient(90deg, #3b82f6, #60a5fa);
+  background: linear-gradient(90deg, var(--color-primary), #34d399);
   display: flex;
   align-items: center;
-  padding: 0 15px;
-  transition: width 0.5s ease;
+  padding: 0 16px;
+  transition: width 0.5s cubic-bezier(0.16, 1, 0.3, 1);
   min-width: 80px;
+  border-radius: 9px;
 }
 
 .funnel-bar.high-dropoff {
-  background: linear-gradient(90deg, #ef4444, #f87171);
+  background: linear-gradient(90deg, var(--color-error), #f87171);
 }
 
 .funnel-bar-label {
-  color: white;
-  font-size: 13px;
+  color: #ffffff;
+  font-size: 0.8125rem;
   font-weight: 600;
   white-space: nowrap;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
 }
 
 .funnel-dropoff {
-  margin-top: 5px;
-  font-size: 12px;
-  color: var(--color-text-secondary);
-  text-align: center;
+  margin-top: 6px;
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+  text-align: right;
+  padding-right: 4px;
 }
 
 .funnel-dropoff.high {

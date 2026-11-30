@@ -1,8 +1,7 @@
 import React, { useState } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
-import { FaEye, FaEyeSlash } from 'react-icons/fa';
 import { GoogleLogin, CredentialResponse } from '@react-oauth/google';
-import './AuthModal.css';
+import { X, Eye, EyeOff, Mail, Lock, User, ArrowRight, Sparkles } from 'lucide-react';
 
 interface AuthModalProps {
   mode: 'login' | 'register' | 'forgot-password';
@@ -10,13 +9,13 @@ interface AuthModalProps {
   onSwitchMode: (mode: 'login' | 'register' | 'forgot-password') => void;
 }
 
-const AuthModal: React.FC<AuthModalProps> = ({ mode, onClose, onSwitchMode }) => {
+export const AuthModal: React.FC<AuthModalProps> = ({ mode, onClose, onSwitchMode }) => {
   const { login, loginWithGoogle, register } = useAuth();
   const [formData, setFormData] = useState({
     email: '',
     password: '',
     firstName: '',
-    lastName: ''
+    lastName: '',
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -28,30 +27,23 @@ const AuthModal: React.FC<AuthModalProps> = ({ mode, onClose, onSwitchMode }) =>
       setError('Google authentication failed');
       return;
     }
-
     setLoading(true);
     setError('');
-
     try {
       await loginWithGoogle(credentialResponse.credential);
       onClose();
     } catch (err: any) {
-      console.error('Google login error:', err);
       setError(err.message || 'Google authentication failed');
     } finally {
       setLoading(false);
     }
   };
 
-  const handleGoogleError = () => {
-    setError('Google authentication failed. Please try again.');
-  };
-
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value
-    });
+    setFormData((prev) => ({
+      ...prev,
+      [e.target.name]: e.target.value,
+    }));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -61,8 +53,6 @@ const AuthModal: React.FC<AuthModalProps> = ({ mode, onClose, onSwitchMode }) =>
     setSuccess('');
 
     try {
-      console.log('Attempting authentication:', { mode, email: formData.email });
-      
       if (mode === 'login') {
         await login(formData.email, formData.password);
         onClose();
@@ -70,212 +60,217 @@ const AuthModal: React.FC<AuthModalProps> = ({ mode, onClose, onSwitchMode }) =>
         await register(formData.email, formData.password, formData.firstName, formData.lastName);
         onClose();
       } else if (mode === 'forgot-password') {
-        const apiUrl = import.meta.env.VITE_API_URL || import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api';
+        const apiUrl = import.meta.env.VITE_API_URL || import.meta.env.VITE_API_BASE_URL || '/api';
         const response = await fetch(`${apiUrl}/auth/forgot-password`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email: formData.email })
+          body: JSON.stringify({ email: formData.email }),
         });
-        
         const data = await response.json();
-        
         if (!response.ok) {
           throw new Error(data.error?.message || 'Failed to send reset email');
         }
-        
-        setSuccess('Password reset instructions have been sent to your email');
-        setTimeout(() => onSwitchMode('login'), 3000);
+        setSuccess('Password reset link sent to your email.');
+        setTimeout(() => onSwitchMode('login'), 2500);
       }
     } catch (err: any) {
-      console.error('Authentication error:', err);
-      setError(err.message || 'Authentication failed. Please try again.');
+      setError(err.message || 'Operation failed. Please try again.');
     } finally {
       setLoading(false);
     }
   };
 
-  const handleOverlayClick = (e: React.MouseEvent) => {
-    if (e.target === e.currentTarget) {
-      onClose();
-    }
-  };
-
   return (
-    <div className="auth-modal-overlay" onClick={handleOverlayClick}>
-      <div className="auth-modal">
-        <div className="auth-modal-header">
-          <h2>
-            {mode === 'login' ? 'Login' : mode === 'register' ? 'Sign Up' : 'Reset Password'}
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-fade-in">
+      <div className="relative w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-7 shadow-2xl overflow-hidden animate-slide-up">
+        {/* Glow Accent */}
+        <div className="absolute -top-24 -right-24 w-48 h-48 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
+
+        <button
+          onClick={onClose}
+          className="absolute top-5 right-5 p-1.5 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+          aria-label="Close"
+        >
+          <X className="w-5 h-5" />
+        </button>
+
+        <div className="mb-6">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 mb-3">
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>Welcome to SurvEase</span>
+          </div>
+          <h2 className="text-2xl font-bold text-slate-900 dark:text-white">
+            {mode === 'login' && 'Sign in to your account'}
+            {mode === 'register' && 'Create your account'}
+            {mode === 'forgot-password' && 'Reset your password'}
           </h2>
-          <button className="close-btn" onClick={onClose}>×</button>
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+            {mode === 'login' && 'Enter your credentials to access your surveys.'}
+            {mode === 'register' && 'Start creating insightful surveys in seconds.'}
+            {mode === 'forgot-password' && 'Enter your email to receive recovery instructions.'}
+          </p>
         </div>
 
-        <form onSubmit={handleSubmit} className="auth-form">
-          {error && <div className="error">{error}</div>}
-          {success && <div className="success">{success}</div>}
+        {error && (
+          <div className="p-3 mb-4 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-400 text-sm">
+            {error}
+          </div>
+        )}
 
+        {success && (
+          <div className="p-3 mb-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 text-sm">
+            {success}
+          </div>
+        )}
+
+        {/* Google Login for Sign In & Register */}
+        {mode !== 'forgot-password' && (
+          <div className="mb-5">
+            <div className="flex justify-center w-full">
+              <GoogleLogin
+                onSuccess={handleGoogleSuccess}
+                onError={() => setError('Google sign in failed')}
+                theme="outline"
+                size="large"
+                shape="pill"
+                text={mode === 'login' ? 'signin_with' : 'signup_with'}
+                width="100%"
+              />
+            </div>
+            <div className="relative my-4 flex items-center justify-center">
+              <div className="w-full border-t border-slate-200 dark:border-slate-800" />
+              <span className="absolute bg-white dark:bg-slate-900 px-3 text-xs text-slate-400 uppercase tracking-wider">
+                Or continue with email
+              </span>
+            </div>
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} className="space-y-4">
           {mode === 'register' && (
-            <div className="form-row">
-              <div className="form-group">
-                <label className="form-label">First Name</label>
-                <input
-                  type="text"
-                  name="firstName"
-                  value={formData.firstName}
-                  onChange={handleInputChange}
-                  className="form-input"
-                />
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">First Name</label>
+                <div className="relative">
+                  <User className="absolute left-3.5 top-3 w-4 h-4 text-slate-400" />
+                  <input
+                    type="text"
+                    name="firstName"
+                    value={formData.firstName}
+                    onChange={handleInputChange}
+                    placeholder="Jane"
+                    className="w-full pl-10 pr-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
+                    required
+                  />
+                </div>
               </div>
-              <div className="form-group">
-                <label className="form-label">Last Name</label>
+              <div>
+                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Last Name</label>
                 <input
                   type="text"
                   name="lastName"
                   value={formData.lastName}
                   onChange={handleInputChange}
-                  className="form-input"
+                  placeholder="Doe"
+                  className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
                 />
               </div>
             </div>
           )}
 
-          <div className="form-group">
-            <label className="form-label">Email</label>
-            <input
-              type="email"
-              name="email"
-              value={formData.email}
-              onChange={handleInputChange}
-              className="form-input"
-              required
-            />
+          <div>
+            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Email Address</label>
+            <div className="relative">
+              <Mail className="absolute left-3.5 top-3 w-4 h-4 text-slate-400" />
+              <input
+                type="email"
+                name="email"
+                value={formData.email}
+                onChange={handleInputChange}
+                placeholder="name@example.com"
+                className="w-full pl-10 pr-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
+                required
+              />
+            </div>
           </div>
 
           {mode !== 'forgot-password' && (
-            <div className="form-group">
-              <label className="form-label">Password</label>
-              <div className="password-input-container">
+            <div>
+              <div className="flex justify-between items-center mb-1">
+                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">Password</label>
+                {mode === 'login' && (
+                  <button
+                    type="button"
+                    onClick={() => onSwitchMode('forgot-password')}
+                    className="text-xs text-emerald-600 dark:text-emerald-400 hover:underline"
+                  >
+                    Forgot password?
+                  </button>
+                )}
+              </div>
+              <div className="relative">
+                <Lock className="absolute left-3.5 top-3 w-4 h-4 text-slate-400" />
                 <input
-                  type={showPassword ? "text" : "password"}
+                  type={showPassword ? 'text' : 'password'}
                   name="password"
                   value={formData.password}
                   onChange={handleInputChange}
-                  className="form-input password-input"
+                  placeholder="••••••••"
+                  className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
                   required
-                  minLength={8}
                 />
                 <button
                   type="button"
-                  className="password-toggle"
-                  onClick={() => {
-                    console.log('Password toggle clicked, current state:', showPassword);
-                    setShowPassword(!showPassword);
-                  }}
-                  aria-label={showPassword ? "Hide password" : "Show password"}
-                  title={showPassword ? "Hide password" : "Show password"}
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-3.5 top-3 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
                 >
-                  {showPassword ? <FaEyeSlash /> : <FaEye />}
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
-              {mode === 'register' && (
-                <div className="password-requirements">
-                  <small>Password must contain:</small>
-                  <ul>
-                    <li>At least 8 characters</li>
-                    <li>One uppercase letter</li>
-                    <li>One lowercase letter</li>
-                    <li>One number</li>
-                  </ul>
-                </div>
-              )}
             </div>
           )}
 
-          {mode === 'forgot-password' && (
-            <p className="form-help-text">
-              Enter your email address and we'll send you instructions to reset your password.
-            </p>
-          )}
-
-          <button type="submit" className="btn btn-primary btn-full" disabled={loading}>
-            {loading ? 'Please wait...' : 
-             mode === 'login' ? 'Login' : 
-             mode === 'register' ? 'Sign Up' : 
-             'Send Reset Link'}
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full btn-primary py-2.5 text-sm font-semibold flex items-center justify-center gap-2 mt-2"
+          >
+            {loading ? (
+              <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+            ) : (
+              <>
+                <span>
+                  {mode === 'login' && 'Sign In'}
+                  {mode === 'register' && 'Create Account'}
+                  {mode === 'forgot-password' && 'Send Reset Link'}
+                </span>
+                <ArrowRight className="w-4 h-4" />
+              </>
+            )}
           </button>
         </form>
 
-        {mode !== 'forgot-password' && (
-          <>
-            <div style={{ 
-              display: 'flex', 
-              alignItems: 'center', 
-              margin: '24px 0',
-              gap: '12px'
-            }}>
-              <div style={{ flex: 1, height: '1px', background: 'var(--color-border)' }}></div>
-              <span style={{ color: 'var(--color-text-secondary)', fontSize: '14px' }}>OR</span>
-              <div style={{ flex: 1, height: '1px', background: 'var(--color-border)' }}></div>
-            </div>
-
-            <div className="google-signin-container">
-              <GoogleLogin
-                onSuccess={handleGoogleSuccess}
-                onError={handleGoogleError}
-                useOneTap={false}
-                text={mode === 'login' ? 'signin_with' : 'signup_with'}
-                shape="rectangular"
-                size="large"
-              />
-            </div>
-          </>
-        )}
-
-        <div className="auth-switch">
-          {mode === 'login' && (
-            <>
-              <p>
-                <button 
-                  type="button" 
-                  className="link-btn" 
-                  onClick={() => onSwitchMode('forgot-password')}
-                >
-                  Forgot password?
-                </button>
-              </p>
-              <p>
-                Don't have an account?{' '}
-                <button 
-                  type="button" 
-                  className="link-btn" 
-                  onClick={() => onSwitchMode('register')}
-                >
-                  Sign up
-                </button>
-              </p>
-            </>
-          )}
-          {mode === 'register' && (
+        <div className="mt-6 pt-5 border-t border-slate-100 dark:border-slate-800 text-center text-xs text-slate-500">
+          {mode === 'login' ? (
             <p>
-              Already have an account?{' '}
-              <button 
-                type="button" 
-                className="link-btn" 
-                onClick={() => onSwitchMode('login')}
+              Don't have an account?{' '}
+              <button
+                type="button"
+                onClick={() => onSwitchMode('register')}
+                className="font-semibold text-emerald-600 dark:text-emerald-400 hover:underline"
               >
-                Login
+                Sign up free
               </button>
             </p>
-          )}
-          {mode === 'forgot-password' && (
+          ) : (
             <p>
-              Remember your password?{' '}
-              <button 
-                type="button" 
-                className="link-btn" 
+              Already have an account?{' '}
+              <button
+                type="button"
                 onClick={() => onSwitchMode('login')}
+                className="font-semibold text-emerald-600 dark:text-emerald-400 hover:underline"
               >
-                Back to login
+                Sign in
               </button>
             </p>
           )}

@@ -1,16 +1,31 @@
-import { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { adminService, AdminSurvey, AdminStats } from '../services/adminService';
 import { useToast } from '../components/shared/ToastContainer';
 import ReciprocalAdminPanel from '../components/admin/ReciprocalAdminPanel';
-import './AdminDashboard.css';
+import {
+  Shield,
+  Users,
+  FileText,
+  BarChart3,
+  Search,
+  Star,
+  Globe,
+  Lock,
+  Trash2,
+  ChevronLeft,
+  ChevronRight,
+  Zap,
+  CheckCircle2,
+  AlertTriangle
+} from 'lucide-react';
 
-const AdminDashboard = () => {
+export const AdminDashboard: React.FC = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const { showToast } = useToast();
-  
+  const toast = useToast();
+
   const [stats, setStats] = useState<AdminStats | null>(null);
   const [surveys, setSurveys] = useState<AdminSurvey[]>([]);
   const [loading, setLoading] = useState(true);
@@ -18,33 +33,30 @@ const AdminDashboard = () => {
   const [totalPages, setTotalPages] = useState(1);
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('all');
-  const [activeTab, setActiveTab] = useState<'overview' | 'surveys' | 'users' | 'reciprocal'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'surveys' | 'reciprocal'>('overview');
 
   useEffect(() => {
-    // Check if user is admin
     if (!user?.isAdmin) {
-      showToast('error', 'Access denied. Admin privileges required.');
+      toast.error('Access denied. Administrator privileges required.');
       navigate('/');
       return;
     }
-
     loadData();
   }, [user, page, search, filter, activeTab]);
 
   const loadData = async () => {
     try {
       setLoading(true);
-      
       if (activeTab === 'overview') {
         const statsData = await adminService.getStats();
         setStats(statsData.data);
       } else if (activeTab === 'surveys') {
         const surveysData = await adminService.getSurveys(page, 20, search, filter);
-        setSurveys(surveysData.data.surveys);
-        setTotalPages(surveysData.data.pagination.pages);
+        setSurveys(surveysData.data.surveys || []);
+        setTotalPages(surveysData.data.pagination?.pages || 1);
       }
     } catch (error: any) {
-      showToast('error', error.response?.data?.error?.message || 'Failed to load data');
+      toast.error(error.response?.data?.error?.message || 'Failed to load admin data');
     } finally {
       setLoading(false);
     }
@@ -53,10 +65,10 @@ const AdminDashboard = () => {
   const handleToggleFeatured = async (surveyId: string, currentStatus: boolean) => {
     try {
       await adminService.toggleFeatured(surveyId, !currentStatus);
-      showToast('success', `Survey ${!currentStatus ? 'featured' : 'unfeatured'} successfully`);
+      toast.success(`Survey ${!currentStatus ? 'featured' : 'unfeatured'} successfully`);
       loadData();
-    } catch (error: any) {
-      showToast('error', error.response?.data?.error?.message || 'Failed to update survey');
+    } catch (err: any) {
+      toast.error(err.message || 'Failed to update featured state');
     }
   };
 
@@ -67,279 +79,202 @@ const AdminDashboard = () => {
       } else {
         await adminService.updateVisibility(surveyId, undefined, !currentStatus);
       }
-      showToast('success', 'Survey visibility updated successfully');
+      toast.success('Survey status updated');
       loadData();
-    } catch (error: any) {
-      showToast('error', error.response?.data?.error?.message || 'Failed to update survey');
+    } catch (err: any) {
+      toast.error(err.message || 'Failed to update visibility');
     }
   };
 
-  const handleDeleteSurvey = async (surveyId: string, title: string) => {
-    if (!window.confirm(`Are you sure you want to delete "${title}"? This will also delete all responses.`)) {
-      return;
-    }
-
-    try {
-      await adminService.deleteSurvey(surveyId);
-      showToast('success', 'Survey deleted successfully');
-      loadData();
-    } catch (error: any) {
-      showToast('error', error.response?.data?.error?.message || 'Failed to delete survey');
+  const handleDelete = async (surveyId: string, title: string) => {
+    if (window.confirm(`Are you sure you want to delete "${title}"? This permanently removes all data.`)) {
+      try {
+        await adminService.deleteSurvey(surveyId);
+        toast.success('Survey deleted');
+        loadData();
+      } catch (err: any) {
+        toast.error(err.message || 'Failed to delete survey');
+      }
     }
   };
-
-  if (loading && !stats && surveys.length === 0) {
-    return (
-      <div className="admin-dashboard">
-        <div className="loading-container">
-          <div className="spinner"></div>
-          <p>Loading admin dashboard...</p>
-        </div>
-      </div>
-    );
-  }
 
   return (
-    <div className="admin-dashboard">
-      <div className="admin-header">
-        <h1>🔐 Admin Dashboard</h1>
-        <p>Manage surveys, users, and featured content</p>
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 w-full animate-fade-in">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-8 gap-4 border-b border-slate-200 dark:border-slate-800">
+        <div>
+          <h1 className="text-3xl font-black text-slate-900 dark:text-white tracking-tight">
+            Administration Portal
+          </h1>
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+            System moderation, survey management, and platform analytics.
+          </p>
+        </div>
+
+        {/* Tab selection */}
+        <div className="flex p-1 rounded-xl bg-slate-100 dark:bg-slate-800">
+          {(['overview', 'surveys', 'reciprocal'] as const).map((tab) => (
+            <button
+              key={tab}
+              onClick={() => setActiveTab(tab)}
+              className={`px-4 py-2 text-xs font-semibold rounded-lg capitalize ${
+                activeTab === tab
+                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm'
+                  : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              {tab}
+            </button>
+          ))}
+        </div>
       </div>
 
-      <div className="admin-tabs">
-        <button
-          className={`tab-button ${activeTab === 'overview' ? 'active' : ''}`}
-          onClick={() => setActiveTab('overview')}
-        >
-          📊 Overview
-        </button>
-        <button
-          className={`tab-button ${activeTab === 'surveys' ? 'active' : ''}`}
-          onClick={() => setActiveTab('surveys')}
-        >
-          📝 Surveys
-        </button>
-        <button
-          className={`tab-button ${activeTab === 'users' ? 'active' : ''}`}
-          onClick={() => setActiveTab('users')}
-        >
-          👥 Users
-        </button>
-        <button
-          className={`tab-button ${activeTab === 'reciprocal' ? 'active' : ''}`}
-          onClick={() => setActiveTab('reciprocal')}
-        >
-          🎁 Reciprocal System
-        </button>
-      </div>
-
-      {activeTab === 'overview' && stats && (
-        <div className="overview-section">
-          <div className="stats-grid">
-            <div className="stat-card">
-              <div className="stat-icon">👥</div>
-              <div className="stat-content">
-                <h3>{stats.overview.totalUsers}</h3>
-                <p>Total Users</p>
-                <span className="stat-change">+{stats.recentActivity.newUsers} this month</span>
+      {activeTab === 'overview' && (
+        <div className="my-8 space-y-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+              <div className="flex items-center justify-between text-xs text-slate-500 mb-2">
+                <span>Total Registered Users</span>
+                <Users className="w-4 h-4 text-emerald-500" />
               </div>
+              <p className="text-3xl font-black text-slate-900 dark:text-white">
+                {stats?.overview?.totalUsers?.toLocaleString() || 0}
+              </p>
             </div>
 
-            <div className="stat-card">
-              <div className="stat-icon">📝</div>
-              <div className="stat-content">
-                <h3>{stats.overview.totalSurveys}</h3>
-                <p>Total Surveys</p>
-                <span className="stat-change">+{stats.recentActivity.newSurveys} this month</span>
+            <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+              <div className="flex items-center justify-between text-xs text-slate-500 mb-2">
+                <span>Total Created Surveys</span>
+                <FileText className="w-4 h-4 text-teal-500" />
               </div>
+              <p className="text-3xl font-black text-slate-900 dark:text-white">
+                {stats?.overview?.totalSurveys?.toLocaleString() || 0}
+              </p>
             </div>
 
-            <div className="stat-card">
-              <div className="stat-icon">🌐</div>
-              <div className="stat-content">
-                <h3>{stats.overview.publicSurveys}</h3>
-                <p>Public Surveys</p>
+            <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+              <div className="flex items-center justify-between text-xs text-slate-500 mb-2">
+                <span>Total Responses</span>
+                <BarChart3 className="w-4 h-4 text-blue-500" />
               </div>
+              <p className="text-3xl font-black text-slate-900 dark:text-white">
+                {stats?.overview?.totalResponses?.toLocaleString() || 0}
+              </p>
             </div>
 
-            <div className="stat-card">
-              <div className="stat-icon">⭐</div>
-              <div className="stat-content">
-                <h3>{stats.overview.featuredSurveys}</h3>
-                <p>Featured Surveys</p>
+            <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+              <div className="flex items-center justify-between text-xs text-slate-500 mb-2">
+                <span>Featured Surveys</span>
+                <Zap className="w-4 h-4 text-amber-500 fill-current" />
               </div>
-            </div>
-
-            <div className="stat-card">
-              <div className="stat-icon">📊</div>
-              <div className="stat-content">
-                <h3>{stats.overview.totalResponses}</h3>
-                <p>Total Responses</p>
-                <span className="stat-change">+{stats.recentActivity.newResponses} this month</span>
-              </div>
-            </div>
-          </div>
-
-          <div className="top-surveys-section">
-            <h2>🏆 Top Surveys by Responses</h2>
-            <div className="top-surveys-list">
-              {stats.topSurveys.map((survey) => (
-                <div key={survey._id} className="top-survey-item">
-                  <div className="survey-info">
-                    <h3>{survey.title}</h3>
-                    <div className="survey-badges">
-                      {survey.is_featured && <span className="badge featured">⭐ Featured</span>}
-                      {survey.is_public && <span className="badge public">🌐 Public</span>}
-                    </div>
-                  </div>
-                  <div className="survey-stats">
-                    <span className="response-count">{survey.response_count} responses</span>
-                  </div>
-                </div>
-              ))}
+              <p className="text-3xl font-black text-slate-900 dark:text-white">
+                {stats?.overview?.featuredSurveys?.toLocaleString() || 0}
+              </p>
             </div>
           </div>
         </div>
       )}
 
       {activeTab === 'surveys' && (
-        <div className="surveys-section">
-          <div className="surveys-controls">
-            <input
-              type="text"
-              placeholder="Search surveys..."
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setPage(1);
-              }}
-              className="search-input"
-            />
-            <select
-              value={filter}
-              onChange={(e) => {
-                setFilter(e.target.value);
-                setPage(1);
-              }}
-              className="filter-select"
-            >
-              <option value="all">All Surveys</option>
-              <option value="featured">Featured Only</option>
-              <option value="public">Public Only</option>
-              <option value="active">Active Only</option>
-            </select>
+        <div className="my-8 space-y-6">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div className="relative w-full sm:w-80">
+              <Search className="absolute left-3.5 top-3 w-4 h-4 text-slate-400" />
+              <input
+                type="text"
+                placeholder="Search surveys by title or creator..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="w-full pl-10 pr-4 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+              />
+            </div>
+
+            <div className="flex items-center gap-2">
+              <select
+                value={filter}
+                onChange={(e) => setFilter(e.target.value)}
+                className="px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+              >
+                <option value="all">All Surveys</option>
+                <option value="public">Public</option>
+                <option value="private">Private</option>
+                <option value="featured">Featured Only</option>
+              </select>
+            </div>
           </div>
 
-          {loading ? (
-            <div className="loading-container">
-              <div className="spinner"></div>
-            </div>
-          ) : (
-            <>
-              <div className="surveys-table">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Title</th>
-                      <th>Author</th>
-                      <th>Responses</th>
-                      <th>Status</th>
-                      <th>Actions</th>
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl overflow-hidden shadow-sm">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-500 uppercase tracking-wider font-semibold">
+                  <tr>
+                    <th className="px-6 py-3.5">Survey Title</th>
+                    <th className="px-6 py-3.5">Creator</th>
+                    <th className="px-6 py-3.5">Responses</th>
+                    <th className="px-6 py-3.5">Visibility</th>
+                    <th className="px-6 py-3.5">Featured</th>
+                    <th className="px-6 py-3.5 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                  {surveys.map((s) => (
+                    <tr key={s.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30">
+                      <td className="px-6 py-4 font-semibold text-slate-900 dark:text-white">
+                        {s.title}
+                      </td>
+                      <td className="px-6 py-4 text-slate-500">
+                        {s.author?.name || s.author?.email || 'Unknown'}
+                      </td>
+                      <td className="px-6 py-4 text-slate-700 dark:text-slate-300 font-bold">
+                        {s.response_count || 0}
+                      </td>
+                      <td className="px-6 py-4">
+                        <button
+                          onClick={() => handleToggleVisibility(s.id, 'public', s.is_public)}
+                          className={`px-2.5 py-1 rounded-full text-[10px] font-bold flex items-center gap-1 ${
+                            s.is_public
+                              ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                              : 'bg-slate-100 dark:bg-slate-800 text-slate-500'
+                          }`}
+                        >
+                          {s.is_public ? <Globe className="w-3 h-3" /> : <Lock className="w-3 h-3" />}
+                          <span>{s.is_public ? 'Public' : 'Private'}</span>
+                        </button>
+                      </td>
+                      <td className="px-6 py-4">
+                        <button
+                          onClick={() => handleToggleFeatured(s.id, !!s.is_featured)}
+                          className={`p-1.5 rounded-lg ${
+                            s.is_featured
+                              ? 'text-amber-500 bg-amber-500/10'
+                              : 'text-slate-300 hover:text-amber-500'
+                          }`}
+                          title="Toggle Featured"
+                        >
+                          <Star className="w-4 h-4 fill-current" />
+                        </button>
+                      </td>
+                      <td className="px-6 py-4 text-right">
+                        <button
+                          onClick={() => handleDelete(s.id, s.title)}
+                          className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600"
+                          title="Delete Survey"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </td>
                     </tr>
-                  </thead>
-                  <tbody>
-                    {surveys.map((survey) => (
-                      <tr key={survey.id}>
-                        <td>
-                          <div className="survey-title-cell">
-                            <strong>{survey.title}</strong>
-                            {survey.description && (
-                              <p className="survey-description">{survey.description}</p>
-                            )}
-                          </div>
-                        </td>
-                        <td>
-                          <div className="author-cell">
-                            <span>{survey.author.name}</span>
-                            <small>{survey.author.email}</small>
-                          </div>
-                        </td>
-                        <td>{survey.response_count}</td>
-                        <td>
-                          <div className="status-badges">
-                            {survey.is_featured && <span className="badge featured">⭐</span>}
-                            {survey.is_public && <span className="badge public">🌐</span>}
-                            {survey.is_active && <span className="badge active">✓</span>}
-                          </div>
-                        </td>
-                        <td>
-                          <div className="action-buttons">
-                            <button
-                              onClick={() => handleToggleFeatured(survey.id, survey.is_featured)}
-                              className={`action-btn ${survey.is_featured ? 'featured' : ''}`}
-                              title={survey.is_featured ? 'Unfeature' : 'Feature'}
-                            >
-                              ⭐
-                            </button>
-                            <button
-                              onClick={() => handleToggleVisibility(survey.id, 'public', survey.is_public)}
-                              className={`action-btn ${survey.is_public ? 'public' : ''}`}
-                              title={survey.is_public ? 'Make Private' : 'Make Public'}
-                            >
-                              🌐
-                            </button>
-                            <button
-                              onClick={() => handleToggleVisibility(survey.id, 'active', survey.is_active)}
-                              className={`action-btn ${survey.is_active ? 'active' : ''}`}
-                              title={survey.is_active ? 'Deactivate' : 'Activate'}
-                            >
-                              {survey.is_active ? '✓' : '✗'}
-                            </button>
-                            <button
-                              onClick={() => handleDeleteSurvey(survey.id, survey.title)}
-                              className="action-btn delete"
-                              title="Delete"
-                            >
-                              🗑️
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-
-              {totalPages > 1 && (
-                <div className="pagination">
-                  <button
-                    onClick={() => setPage(p => Math.max(1, p - 1))}
-                    disabled={page === 1}
-                  >
-                    Previous
-                  </button>
-                  <span>Page {page} of {totalPages}</span>
-                  <button
-                    onClick={() => setPage(p => Math.min(totalPages, p + 1))}
-                    disabled={page === totalPages}
-                  >
-                    Next
-                  </button>
-                </div>
-              )}
-            </>
-          )}
-        </div>
-      )}
-
-      {activeTab === 'users' && (
-        <div className="users-section">
-          <p className="coming-soon">User management coming soon...</p>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
         </div>
       )}
 
       {activeTab === 'reciprocal' && (
-        <ReciprocalAdminPanel />
+        <div className="my-8">
+          <ReciprocalAdminPanel />
+        </div>
       )}
     </div>
   );

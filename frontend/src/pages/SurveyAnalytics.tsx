@@ -1,510 +1,257 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
-import { useAuth } from '../contexts/AuthContext';
+import { useParams, Link } from 'react-router-dom';
 import { SurveyService as surveyService } from '../services/surveyService';
-import { timeTrackingService } from '../services/timeTrackingService';
-import { 
-  FiUsers, 
-  FiClock, 
-  FiCalendar, 
-  FiTrendingUp, 
-  FiUser, 
-  FiGlobe, 
-  FiLock, 
-  FiEye, 
-  FiDownload, 
-  FiFileText, 
-  FiBarChart2,
-  FiAlertTriangle
-} from 'react-icons/fi';
-import LockedResponsesList from '../components/reciprocal/LockedResponsesList';
-import CustomLinkGenerator from '../components/reciprocal/CustomLinkGenerator';
-import './SurveyAnalytics.css';
+import { useToast } from '../components/shared/ToastContainer';
+import {
+  BarChart2,
+  Users,
+  Clock,
+  Calendar,
+  Layers,
+  ArrowLeft,
+  Sparkles,
+  Download,
+  CheckCircle2,
+  ExternalLink
+} from 'lucide-react';
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer
+} from 'recharts';
 
-interface SurveyAnalyticsData {
-  survey: {
-    id: string;
-    title: string;
-    description: string;
-    author: {
-      name: string;
-    };
-    created_at: string;
-    is_public: boolean;
-  };
-  analytics: {
-    totalResponses: number;
-    completionRate: number;
-    averageCompletionTime: number | null;
-    questionAnalytics: Array<{
-      questionId: string;
-      question: string;
-      type: string;
-      responseCount: number;
-      responseRate: number;
-      optionBreakdown?: Array<{
-        option: string;
-        count: number;
-        percentage: number;
-      }>;
-      ratingBreakdown?: Array<{
-        rating: number;
-        count: number;
-        percentage: number;
-      }>;
-      averageRating?: number;
-      sampleResponses?: string[];
-    }>;
-    responseTimeline: Array<{
-      date: string;
-      responses: number;
-    }>;
-  };
-}
-
-const SurveyAnalytics: React.FC = () => {
+export const SurveyAnalytics: React.FC = () => {
   const { surveyId } = useParams<{ surveyId: string }>();
-  const navigate = useNavigate();
-  const { } = useAuth();
-  const [analyticsData, setAnalyticsData] = useState<SurveyAnalyticsData | null>(null);
+  const toast = useToast();
+  const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [selectedQuestion, setSelectedQuestion] = useState<string | null>(null);
-  const [showAllResponses, setShowAllResponses] = useState(false);
-  const [allTextResponses, setAllTextResponses] = useState<string[]>([]);
+  const [selectedQuestionIdx, setSelectedQuestionIdx] = useState(0);
 
-  const fetchSurveyAnalytics = useCallback(async () => {
+  const fetchAnalytics = useCallback(async () => {
+    if (!surveyId) return;
     try {
       setLoading(true);
-      setError(null);
-      
-      const data = await surveyService.getSurveyAnalytics(surveyId!);
-      setAnalyticsData(data);
-      
-      // Set first question as selected by default
-      if (data.analytics.questionAnalytics.length > 0) {
-        setSelectedQuestion(data.analytics.questionAnalytics[0].questionId);
-      }
+      const res = await surveyService.getSurveyAnalytics(surveyId);
+      setData(res);
     } catch (err: any) {
-      setError(err.response?.data?.error?.message || 'Failed to load survey analytics');
-      console.error('Survey analytics error:', err);
+      console.error(err);
+      toast.error('Failed to load survey analytics');
     } finally {
       setLoading(false);
     }
-  }, [surveyId]);
+  }, [surveyId, toast]);
 
   useEffect(() => {
-    if (surveyId) {
-      fetchSurveyAnalytics();
-    }
-  }, [surveyId, fetchSurveyAnalytics]);
+    fetchAnalytics();
+  }, [fetchAnalytics]);
 
-  const downloadSurveyData = useCallback(async (format: 'json' | 'csv') => {
-    try {
-      const data = await surveyService.exportSurveyData(surveyId!, format);
-      
-      const blob = new Blob([data], { 
-        type: format === 'json' ? 'application/json' : 'text/csv' 
-      });
-      const url = window.URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `survey-${analyticsData?.survey.title.replace(/[^a-z0-9]/gi, '_')}-data.${format}`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      window.URL.revokeObjectURL(url);
-    } catch (err) {
-      console.error('Export error:', err);
-      alert('Failed to export data');
-    }
-  }, [surveyId, analyticsData]);
-
-  const loadAllTextResponses = useCallback(async (questionId: string) => {
-    try {
-      // Export as JSON to get all responses
-      const data = await surveyService.exportSurveyData(surveyId!, 'json');
-      const exportData = JSON.parse(data);
-      
-      // Extract all responses for this specific question
-      const allResponses = exportData.responses
-        .map((r: any) => r.responses[questionId]?.answer)
-        .filter((answer: any) => answer !== null && answer !== undefined && answer !== '');
-      
-      setAllTextResponses(allResponses);
-      setShowAllResponses(true);
-    } catch (err: any) {
-      console.error('Error loading all responses:', err);
-      alert('Failed to load all responses');
-    }
-  }, [surveyId]);
-
-  const renderPieChart = (data: Array<{ option?: string; rating?: number; count: number; percentage: number }>, title: string) => {
-    const total = data.reduce((sum, item) => sum + item.count, 0);
-    if (total === 0) return <div className="no-data">No responses yet</div>;
-
-    const colors = ['#4ade80', '#60a5fa', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4', '#84cc16'];
-    let currentAngle = 0;
-
-    return (
-      <div className="pie-chart-container">
-        <h4>{title}</h4>
-        <div className="pie-chart">
-          <svg viewBox="0 0 200 200" className="pie-svg">
-            {data.map((item, index) => {
-              const angle = (item.count / total) * 360;
-              const startAngle = currentAngle;
-              const endAngle = currentAngle + angle;
-              
-              const x1 = 100 + 80 * Math.cos((startAngle * Math.PI) / 180);
-              const y1 = 100 + 80 * Math.sin((startAngle * Math.PI) / 180);
-              const x2 = 100 + 80 * Math.cos((endAngle * Math.PI) / 180);
-              const y2 = 100 + 80 * Math.sin((endAngle * Math.PI) / 180);
-              
-              const largeArcFlag = angle > 180 ? 1 : 0;
-              
-              const pathData = [
-                `M 100 100`,
-                `L ${x1} ${y1}`,
-                `A 80 80 0 ${largeArcFlag} 1 ${x2} ${y2}`,
-                'Z'
-              ].join(' ');
-              
-              currentAngle += angle;
-              
-              return (
-                <path
-                  key={index}
-                  d={pathData}
-                  fill={colors[index % colors.length]}
-                  stroke="white"
-                  strokeWidth="2"
-                />
-              );
-            })}
-          </svg>
-          <div className="pie-legend">
-            {data.map((item, index) => (
-              <div key={index} className="legend-item">
-                <div 
-                  className="legend-color" 
-                  style={{ backgroundColor: colors[index % colors.length] }}
-                ></div>
-                <span className="legend-text">
-                  {item.option || item.rating}: {item.count} ({item.percentage.toFixed(1)}%)
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-    );
+  const exportJSON = () => {
+    if (!data) return;
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `survey-analytics-${surveyId}.json`;
+    a.click();
+    toast.success('Analytics exported to JSON');
   };
-
-  const renderBarChart = (data: Array<{ option?: string; rating?: number; count: number; percentage: number }>, title: string) => {
-    const maxValue = Math.max(...data.map(item => item.count));
-    if (maxValue === 0) return <div className="no-data">No responses yet</div>;
-
-    return (
-      <div className="bar-chart-container">
-        <h4>{title}</h4>
-        <div className="bar-chart">
-          {data.map((item, index) => (
-            <div key={index} className="bar-item">
-              <div 
-                className="bar" 
-                style={{ height: `${(item.count / maxValue) * 100}%` }}
-                title={`${item.option || item.rating}: ${item.count}`}
-              >
-                <span className="bar-value">{item.count}</span>
-              </div>
-              <span className="bar-label">{item.option || item.rating}</span>
-            </div>
-          ))}
-        </div>
-      </div>
-    );
-  };
-
-
 
   if (loading) {
     return (
-      <div className="survey-analytics-page">
-        <div className="analytics-container">
-          <div className="loading-state">
-            <div className="spinner"></div>
-            <p>Loading survey analytics...</p>
-          </div>
-        </div>
+      <div className="min-h-[70vh] flex flex-col items-center justify-center">
+        <div className="spinner mb-4" />
+        <p className="text-xs text-slate-500 font-medium">Computing analytics data...</p>
       </div>
     );
   }
 
-  if (error) {
+  if (!data || !data.survey) {
     return (
-      <div className="survey-analytics-page">
-        <div className="analytics-container">
-          <div className="error-state">
-            <div className="error-icon"><FiAlertTriangle /></div>
-            <h2>Error Loading Analytics</h2>
-            <p>{error}</p>
-            <button className="btn btn-primary" onClick={() => navigate('/dashboard')}>
-              Back to Dashboard
-            </button>
-          </div>
-        </div>
+      <div className="max-w-md mx-auto py-16 text-center">
+        <h3 className="text-lg font-bold text-slate-800 dark:text-slate-200">No analytics data found</h3>
+        <Link to="/dashboard" className="btn-primary mt-4 px-4 py-2 text-xs font-semibold inline-block">
+          Return to Dashboard
+        </Link>
       </div>
     );
   }
 
-  if (!analyticsData) return null;
+  const { survey, analytics } = data;
+  const questions = analytics?.questionAnalytics || [];
+  const currentQ = questions[selectedQuestionIdx];
 
-  const selectedQuestionData = selectedQuestion 
-    ? analyticsData.analytics.questionAnalytics.find(q => q.questionId === selectedQuestion) 
-    : null;
+  const chartData = currentQ?.optionBreakdown?.map((item: any) => ({
+    name: item.option,
+    count: item.count,
+    percentage: item.percentage,
+  })) || currentQ?.ratingBreakdown?.map((item: any) => ({
+    name: `${item.rating} Stars`,
+    count: item.count,
+    percentage: item.percentage,
+  })) || [];
 
   return (
-    <div className="survey-analytics-page">
-      <div className="analytics-container">
-        {/* Back Button - Top Left */}
-        <button className="back-btn" onClick={() => navigate('/dashboard')}>
-          ← Back to Dashboard
-        </button>
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 w-full animate-fade-in">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-6 gap-4 border-b border-slate-200 dark:border-slate-800">
+        <div>
+          <Link
+            to="/dashboard"
+            className="btn-secondary px-3 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 mb-3"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>Dashboard</span>
+          </Link>
+          <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
+            {survey.title}
+          </h1>
+          <p className="text-xs text-slate-500 mt-1">
+            Created on {new Date(survey.created_at).toLocaleDateString()} by {survey.author?.name || 'Creator'}
+          </p>
+        </div>
 
-        {/* Header */}
-        <div className="analytics-header">
-          <div className="header-content">
-            <h1>{analyticsData.survey.title}</h1>
-            <p>{analyticsData.survey.description}</p>
-            <div className="survey-privacy-indicator">
-              {analyticsData.survey.is_public ? (
-                <span className="privacy-badge public">
-                  <FiGlobe /> Public Survey
-                </span>
-              ) : (
-                <span className="privacy-badge private">
-                  <FiLock /> Private Survey
-                </span>
-              )}
-            </div>
+        <div className="flex items-center gap-2">
+          <Link
+            to={`/analytics-selector/${surveyId}`}
+            className="btn-secondary px-4 py-2 text-xs font-semibold flex items-center gap-1.5"
+          >
+            <Layers className="w-4 h-4 text-emerald-500" />
+            <span>Switch Dashboard View</span>
+          </Link>
+
+          <button
+            onClick={exportJSON}
+            className="btn-primary px-4 py-2 text-xs font-semibold flex items-center gap-1.5 shadow-glow"
+          >
+            <Download className="w-4 h-4" />
+            <span>Export Data</span>
+          </button>
+        </div>
+      </div>
+
+      {/* KPI Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 my-8">
+        <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+          <div className="flex items-center justify-between text-slate-500 text-xs mb-1">
+            <span>Total Completed Responses</span>
+            <Users className="w-4 h-4 text-emerald-500" />
           </div>
-          <div className="header-actions">
-            {analyticsData.survey.is_public && (
-              <button 
-                className="btn btn-primary"
-                onClick={() => navigate(`/public-survey-analytics/${surveyId}`)}
-                title="View public analytics page"
+          <p className="text-3xl font-black text-slate-900 dark:text-white">
+            {analytics?.totalResponses || 0}
+          </p>
+        </div>
+
+        <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+          <div className="flex items-center justify-between text-slate-500 text-xs mb-1">
+            <span>Completion Rate</span>
+            <CheckCircle2 className="w-4 h-4 text-teal-500" />
+          </div>
+          <p className="text-3xl font-black text-slate-900 dark:text-white">
+            {Math.round(analytics?.completionRate || 100)}%
+          </p>
+        </div>
+
+        <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+          <div className="flex items-center justify-between text-slate-500 text-xs mb-1">
+            <span>Avg Completion Time</span>
+            <Clock className="w-4 h-4 text-blue-500" />
+          </div>
+          <p className="text-3xl font-black text-slate-900 dark:text-white">
+            {analytics?.averageCompletionTime
+              ? `${Math.round(analytics.averageCompletionTime)}s`
+              : 'N/A'}
+          </p>
+        </div>
+      </div>
+
+      {/* Questions Analysis Tabs & Chart */}
+      {questions.length > 0 && (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          {/* Question Selector List (1 Col) */}
+          <div className="space-y-2">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">
+              Questions ({questions.length})
+            </h3>
+            {questions.map((q: any, idx: number) => (
+              <button
+                key={q.questionId}
+                onClick={() => setSelectedQuestionIdx(idx)}
+                className={`w-full p-4 rounded-2xl text-left border text-xs font-medium transition-all flex items-center justify-between ${
+                  selectedQuestionIdx === idx
+                    ? 'bg-emerald-500 text-white border-emerald-500 shadow-md shadow-emerald-500/20'
+                    : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-200 hover:border-emerald-500'
+                }`}
               >
-                <FiEye /> View Public Analytics
+                <div className="flex items-center gap-2 line-clamp-1 pr-2">
+                  <span className="font-bold">Q{idx + 1}.</span>
+                  <span className="truncate">{q.question}</span>
+                </div>
+                <span className="text-[10px] opacity-75 shrink-0">{q.responseCount} res</span>
               </button>
-            )}
-            <button 
-              className="btn btn-outline"
-              onClick={() => downloadSurveyData('json')}
-            >
-              <FiFileText /> Export JSON
-            </button>
-            <button 
-              className="btn btn-outline"
-              onClick={() => downloadSurveyData('csv')}
-            >
-              <FiDownload /> Export CSV
-            </button>
+            ))}
           </div>
-        </div>
 
-        {/* Summary Stats */}
-        <div className="summary-stats">
-          <div className="stat-card">
-            <div className="stat-icon"><FiUsers /></div>
-            <div className="stat-content">
-              <h3>Total Responses</h3>
-              <div className="stat-value">{analyticsData.analytics.totalResponses}</div>
-            </div>
-          </div>
-          <div className="stat-card">
-            <div className="stat-icon"><FiBarChart2 /></div>
-            <div className="stat-content">
-              <h3>Questions</h3>
-              <div className="stat-value">{analyticsData.analytics.questionAnalytics.length}</div>
-            </div>
-          </div>
-          <div className="stat-card">
-            <div className="stat-icon"><FiClock /></div>
-            <div className="stat-content">
-              <h3>Avg. Time</h3>
-              <div className="stat-value">
-                {analyticsData.analytics.averageCompletionTime 
-                  ? timeTrackingService.formatCompletionTime(analyticsData.analytics.averageCompletionTime)
-                  : 'N/A'}
-              </div>
-            </div>
-          </div>
-          <div className="stat-card">
-            <div className="stat-icon"><FiCalendar /></div>
-            <div className="stat-content">
-              <h3>Created</h3>
-              <div className="stat-value">
-                {new Date(analyticsData.survey.created_at).toLocaleDateString()}
-              </div>
-            </div>
-          </div>
-          <div className="stat-card">
-            <div className="stat-icon"><FiTrendingUp /></div>
-            <div className="stat-content">
-              <h3>Completion Rate</h3>
-              <div className="stat-value">{analyticsData.analytics.completionRate.toFixed(1)}%</div>
-            </div>
-          </div>
-          <div className="stat-card">
-            <div className="stat-icon"><FiUser /></div>
-            <div className="stat-content">
-              <h3>Author</h3>
-              <div className="stat-value">{analyticsData.survey.author.name}</div>
-            </div>
-          </div>
-        </div>
-
-        {/* Response Timeline */}
-        {analyticsData.analytics.responseTimeline && analyticsData.analytics.responseTimeline.length > 0 && (
-          <div className="timeline-chart">
-            <h3>Response Timeline (Last 30 Days)</h3>
-            <div className="timeline-bars">
-              {analyticsData.analytics.responseTimeline.map((item, index) => {
-                const maxResponses = Math.max(...analyticsData.analytics.responseTimeline.map(d => d.responses), 1);
-                return (
-                  <div key={index} className="timeline-bar">
-                    <span className="timeline-count">{item.responses}</span>
-                    <div 
-                      className="timeline-fill"
-                      style={{ height: `${(item.responses / maxResponses) * 100}%` }}
-                      title={`${item.date}: ${item.responses} responses`}
-                    ></div>
-                    <span className="timeline-label">{new Date(item.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
-        {/* Question Selector */}
-        {analyticsData.analytics.questionAnalytics.length > 0 && (
-          <div className="question-selector">
-            <h3>Question Analysis</h3>
-            <div className="question-tabs">
-              {analyticsData.analytics.questionAnalytics.map((question, index) => (
-                <button
-                  key={question.questionId}
-                  className={`question-tab ${selectedQuestion === question.questionId ? 'active' : ''}`}
-                  onClick={() => setSelectedQuestion(question.questionId)}
-                >
-                  Q{index + 1}: {question.question.substring(0, 50)}...
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Question Analytics */}
-        {selectedQuestionData && (
-          <div className="question-analytics">
-            <div className="question-info">
-              <h4>{selectedQuestionData.question}</h4>
-              <div className="question-stats">
-                <span className="stat">
-                  <FiBarChart2 /> {selectedQuestionData.responseCount} responses ({selectedQuestionData.responseRate.toFixed(1)}% response rate)
-                </span>
-                {selectedQuestionData.averageRating && (
-                  <span className="stat">
-                    ⭐ {selectedQuestionData.averageRating.toFixed(1)} avg rating
+          {/* Question Deep-Dive Chart & Breakdown (2 Cols) */}
+          <div className="lg:col-span-2 p-7 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between">
+            <div>
+              <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800 mb-5">
+                <div>
+                  <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                    Question Breakdown · {currentQ?.type}
                   </span>
-                )}
+                  <h3 className="text-base font-bold text-slate-900 dark:text-white mt-1">
+                    {currentQ?.question}
+                  </h3>
+                </div>
+                <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                  {currentQ?.responseCount || 0} responses
+                </span>
               </div>
-            </div>
 
-            {selectedQuestionData.optionBreakdown && selectedQuestionData.optionBreakdown.length > 0 && (
-              <div className="charts-grid">
-                <div className="chart-section">
-                  {renderPieChart(selectedQuestionData.optionBreakdown.map(item => ({
-                    option: item.option,
-                    count: item.count,
-                    percentage: item.percentage
-                  })), 'Response Distribution')}
+              {chartData.length > 0 ? (
+                <div className="h-64 w-full my-4">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={chartData}>
+                      <CartesianGrid strokeDasharray="3 3" opacity={0.15} />
+                      <XAxis dataKey="name" stroke="#94a3b8" fontSize={11} tickLine={false} />
+                      <YAxis stroke="#94a3b8" fontSize={11} tickLine={false} />
+                      <Tooltip
+                        contentStyle={{
+                          backgroundColor: '#0f172a',
+                          borderRadius: '12px',
+                          border: '1px solid #1e293b',
+                          color: '#fff',
+                          fontSize: '12px',
+                        }}
+                      />
+                      <Bar dataKey="count" fill="#10b981" radius={[8, 8, 0, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
                 </div>
-                <div className="chart-section">
-                  {renderBarChart(selectedQuestionData.optionBreakdown.map(item => ({
-                    option: item.option,
-                    count: item.count,
-                    percentage: item.percentage
-                  })), 'Response Frequency')}
-                </div>
-              </div>
-            )}
-
-            {selectedQuestionData.ratingBreakdown && selectedQuestionData.ratingBreakdown.length > 0 && (
-              <div className="charts-grid">
-                <div className="chart-section">
-                  {renderPieChart(selectedQuestionData.ratingBreakdown.map(item => ({
-                    rating: item.rating,
-                    count: item.count,
-                    percentage: item.percentage
-                  })), 'Rating Distribution')}
-                </div>
-                <div className="chart-section">
-                  {renderBarChart(selectedQuestionData.ratingBreakdown.map(item => ({
-                    rating: item.rating,
-                    count: item.count,
-                    percentage: item.percentage
-                  })), 'Rating Frequency')}
-                </div>
-              </div>
-            )}
-
-            {selectedQuestionData.sampleResponses && selectedQuestionData.sampleResponses.length > 0 && (
-              <div className="text-responses">
-                <div className="text-responses-header">
-                  <h4>{showAllResponses ? 'All Text Responses' : 'Sample Text Responses'}</h4>
-                  {!showAllResponses && selectedQuestionData.responseCount > 5 && (
-                    <button 
-                      className="btn btn-outline btn-sm"
-                      onClick={() => loadAllTextResponses(selectedQuestionData.questionId)}
+              ) : currentQ?.sampleResponses?.length ? (
+                <div className="space-y-2 my-4">
+                  <p className="text-xs font-semibold text-slate-500 mb-2">Sample qualitative responses:</p>
+                  {currentQ.sampleResponses.map((sample: string, sIdx: number) => (
+                    <div
+                      key={sIdx}
+                      className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800 text-xs text-slate-700 dark:text-slate-300"
                     >
-                      See All ({selectedQuestionData.responseCount} responses)
-                    </button>
-                  )}
-                  {showAllResponses && (
-                    <button 
-                      className="btn btn-outline btn-sm"
-                      onClick={() => setShowAllResponses(false)}
-                    >
-                      Show Less
-                    </button>
-                  )}
-                </div>
-                <div className="text-responses-list">
-                  {(showAllResponses ? allTextResponses : selectedQuestionData.sampleResponses).map((response, index) => (
-                    <div key={index} className="text-response-item">
-                      <span className="response-number">#{index + 1}</span>
-                      <span className="response-text">"{response}"</span>
+                      "{sample}"
                     </div>
                   ))}
                 </div>
-                {showAllResponses && allTextResponses.length === 0 && (
-                  <div className="no-data">No text responses available</div>
-                )}
-              </div>
-            )}
+              ) : (
+                <p className="text-xs text-slate-400 py-12 text-center">
+                  No responses recorded yet for this question.
+                </p>
+              )}
+            </div>
           </div>
-        )}
-
-        {/* Locked Responses Section */}
-        <LockedResponsesList surveyId={surveyId!} />
-
-        {/* Custom Links Section */}
-        <CustomLinkGenerator surveyId={surveyId!} />
-      </div>
+        </div>
+      )}
     </div>
   );
 };

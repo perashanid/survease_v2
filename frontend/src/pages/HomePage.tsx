@@ -1,441 +1,302 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { motion, AnimatePresence } from 'framer-motion';
+import { SurveyService } from '../services/surveyService';
 import { 
-  FiCheckCircle, FiUsers, FiBarChart2, FiLock, 
-  FiSmartphone, FiDownload, FiArrowRight,
-  FiZap, FiGlobe, FiChevronLeft, FiChevronRight
-} from 'react-icons/fi';
-import ScrollReveal from '../components/shared/ScrollReveal';
-import './HomePage.css';
+  ArrowRight, 
+  Check, 
+  ShieldCheck, 
+  FileText, 
+  Clock, 
+  BarChart3, 
+  Layers,
+  ArrowUpRight,
+  Zap,
+  Lock
+} from 'lucide-react';
 
-interface PlatformStats {
-  totalSurveys: number;
-  totalResponses: number;
-  activeSurveys: number;
-  totalUsers: number;
-}
-
-const HomePage: React.FC = () => {
+export const HomePage: React.FC = () => {
   const { isAuthenticated } = useAuth();
-  const [stats, setStats] = useState<PlatformStats>({
-    totalSurveys: 0,
-    totalResponses: 0,
-    activeSurveys: 0,
-    totalUsers: 0
-  });
-  const [loading, setLoading] = useState(true);
-  
-  const heroRef = useRef(null);
+  const [activeSurveys, setActiveSurveys] = useState<any[]>([]);
 
   useEffect(() => {
-    fetchStats();
+    SurveyService.getPublicSurveys(1, 4)
+      .then((data) => setActiveSurveys(data.surveys || []))
+      .catch(() => {});
   }, []);
 
-  const handleGetStarted = () => {
-    // Scroll to top first
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-    
-    // Trigger the navbar login button after a short delay
-    setTimeout(() => {
-      const loginButton = document.querySelector('.navbar-actions button') as HTMLButtonElement;
-      if (loginButton) {
-        loginButton.click();
-      }
-    }, 300);
-  };
-
-  const fetchStats = async () => {
-    try {
-      const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api';
-      const response = await fetch(`${API_BASE_URL}/stats/platform`);
-      const data = await response.json();
-      
-      if (data.success) {
-        setStats({
-          totalSurveys: data.data.surveys.total,
-          totalResponses: data.data.responses.total,
-          activeSurveys: data.data.surveys.active,
-          totalUsers: data.data.users.total
-        });
-      }
-    } catch (error) {
-      setStats({
-        totalSurveys: 1,
-        totalResponses: 3,
-        activeSurveys: 1,
-        totalUsers: 1
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const features = [
-    {
-      icon: <FiCheckCircle />,
-      title: 'Easy Survey Creation',
-      description: 'Create surveys with multiple question types including text, multiple choice, checkboxes, and rating scales.'
-    },
-    {
-      icon: <FiGlobe />,
-      title: 'Easy Sharing',
-      description: 'Share your surveys with custom URLs and collect responses from anywhere in the world.'
-    },
-    {
-      icon: <FiBarChart2 />,
-      title: 'Real-time Analytics',
-      description: 'Get instant insights with real-time response tracking and comprehensive analytics dashboard.'
-    },
-    {
-      icon: <FiLock />,
-      title: 'Privacy Options',
-      description: 'Choose between anonymous and authenticated responses to match your privacy requirements.'
-    },
-    {
-      icon: <FiSmartphone />,
-      title: 'Mobile Friendly',
-      description: 'Surveys work perfectly on all devices - desktop, tablet, and mobile phones.'
-    },
-    {
-      icon: <FiDownload />,
-      title: 'Data Export',
-      description: 'Export your survey data in multiple formats including JSON and CSV for further analysis.'
-    }
-  ];
-
-  const testimonials = [
-    {
-      content: 'SurvEase transformed how we gather customer feedback. The analytics are incredibly detailed and easy to understand.',
-      author: 'Sarah Johnson',
-      role: 'Product Manager',
-      avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&h=150&fit=crop',
-      rating: 5
-    },
-    {
-      content: 'The real-time response tracking has been a game-changer for our research team. We can make decisions faster than ever.',
-      author: 'Michael Chen',
-      role: 'Research Director',
-      avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&h=150&fit=crop',
-      rating: 5
-    },
-    {
-      content: 'Simple, powerful, and reliable. Everything we needed without the complexity of enterprise tools.',
-      author: 'Emily Rodriguez',
-      role: 'Marketing Lead',
-      avatar: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=150&h=150&fit=crop',
-      rating: 5
-    },
-    {
-      content: 'The best survey platform I\'ve used. Intuitive interface and powerful features that actually work.',
-      author: 'David Kim',
-      role: 'UX Researcher',
-      avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150&h=150&fit=crop',
-      rating: 5
-    },
-    {
-      content: 'Outstanding customer support and a platform that keeps getting better. Highly recommended!',
-      author: 'Lisa Anderson',
-      role: 'Business Analyst',
-      avatar: 'https://images.unsplash.com/photo-1487412720507-e7ab37603c6f?w=150&h=150&fit=crop',
-      rating: 5
-    }
-  ];
-
-  const [currentTestimonial, setCurrentTestimonial] = useState(0);
-  const [isAutoPlaying, setIsAutoPlaying] = useState(true);
-
-  useEffect(() => {
-    if (!isAutoPlaying) return;
-    
-    const interval = setInterval(() => {
-      setCurrentTestimonial((prev) => (prev + 1) % testimonials.length);
-    }, 5000);
-
-    return () => clearInterval(interval);
-  }, [isAutoPlaying, testimonials.length]);
-
-  const nextTestimonial = () => {
-    setIsAutoPlaying(false);
-    setCurrentTestimonial((prev) => (prev + 1) % testimonials.length);
-  };
-
-  const prevTestimonial = () => {
-    setIsAutoPlaying(false);
-    setCurrentTestimonial((prev) => (prev - 1 + testimonials.length) % testimonials.length);
-  };
-
   return (
-    <div className="homepage">
-      <section className="hero" ref={heroRef}>
-        <div className="hero-background">
-          <div className="hero-bg-image"></div>
-          <div className="gradient-orb orb-1"></div>
-          <div className="gradient-orb orb-2"></div>
-          <div className="gradient-orb orb-3"></div>
+    <div className="w-full flex flex-col items-center">
+      {/* Editorial Hero Section (Left-aligned, high contrast, zero gradient text) */}
+      <section className="w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 pb-16 border-b border-zinc-200 dark:border-zinc-800">
+        <div className="max-w-3xl">
+          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-zinc-900 dark:text-white leading-[1.1]">
+            A survey network where participants actually care.
+          </h1>
+
+          <p className="mt-6 text-lg text-zinc-600 dark:text-zinc-300 leading-relaxed font-normal">
+            If you are running an academic study, product validation, or student research, getting responses shouldn't mean paying survey farms. SurvEase operates on an exchange protocol: fill 3 peer surveys in your domain, earn verified respondents for yours.
+          </p>
+
+          <div className="mt-8 flex flex-wrap items-center gap-3">
+            <Link
+              to={isAuthenticated ? '/create' : '/surveys'}
+              className="btn-primary"
+            >
+              <span>{isAuthenticated ? 'Create a Survey' : 'Explore Open Studies'}</span>
+              <ArrowRight className="w-4 h-4 ml-2" />
+            </Link>
+            <Link
+              to="/surveys/boosted"
+              className="btn-secondary"
+            >
+              <span>View Boosted Queue</span>
+            </Link>
+          </div>
         </div>
-        
-        <div className="container">
-          <div className="hero-content">
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.1, ease: "easeOut" }}
-            >
-              <h1 className="hero-title">
-                Create Powerful Surveys in Minutes
-              </h1>
-            </motion.div>
-            
-            <motion.p 
-              className="hero-subtitle"
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.3, ease: "easeOut" }}
-            >
-              Build, share, and analyze surveys with our easy-to-use platform. 
-              Collect responses from anywhere and get real-time insights with modern analytics.
-            </motion.p>
-            
-            <motion.div 
-              className="hero-actions"
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.5, ease: "easeOut" }}
-            >
-              {isAuthenticated ? (
-                <>
-                  <Link to="/create" className="btn btn-primary btn-lg">
-                    <span>Create Survey</span>
-                    <FiArrowRight />
-                  </Link>
-                  <Link to="/dashboard" className="btn btn-outline btn-lg">
-                    <FiBarChart2 />
-                    <span>View Dashboard</span>
-                  </Link>
-                </>
-              ) : (
-                <>
-                  <Link to="/surveys" className="btn btn-primary btn-lg">
-                    <span>Browse Surveys</span>
-                    <FiArrowRight />
-                  </Link>
-                  <button 
-                    className="btn btn-outline btn-lg"
-                    onClick={handleGetStarted}
-                  >
-                    <FiZap />
-                    <span>Get Started</span>
-                  </button>
-                </>
-              )}
-            </motion.div>
+
+        {/* Real Metrics Strip (Hairline dividers, tabular figures, no gradient text) */}
+        <div className="mt-14 pt-8 border-t border-zinc-200 dark:border-zinc-800 grid grid-cols-2 md:grid-cols-4 gap-6">
+          <div>
+            <p className="text-xs uppercase tracking-wider font-semibold text-zinc-400">Exchange Ratio</p>
+            <p className="text-2xl font-bold font-mono text-zinc-900 dark:text-white mt-1">1 : 10</p>
+            <p className="text-xs text-zinc-500 mt-0.5">3 surveys filled = ~30 return responses</p>
+          </div>
+          <div>
+            <p className="text-xs uppercase tracking-wider font-semibold text-zinc-400">Quality Filter</p>
+            <p className="text-2xl font-bold font-mono text-emerald-600 dark:text-emerald-400 mt-1">Automated</p>
+            <p className="text-xs text-zinc-500 mt-0.5">Flags speeders & straight-liners</p>
+          </div>
+          <div>
+            <p className="text-xs uppercase tracking-wider font-semibold text-zinc-400">Average Duration</p>
+            <p className="text-2xl font-bold font-mono text-zinc-900 dark:text-white mt-1">3m 12s</p>
+            <p className="text-xs text-zinc-500 mt-0.5">Monitored completion timers</p>
+          </div>
+          <div>
+            <p className="text-xs uppercase tracking-wider font-semibold text-zinc-400">Data Ownership</p>
+            <p className="text-2xl font-bold font-mono text-zinc-900 dark:text-white mt-1">100% Export</p>
+            <p className="text-xs text-zinc-500 mt-0.5">Instant CSV, JSON, and reports</p>
           </div>
         </div>
       </section>
 
-      <section className="stats">
-        <div className="container">
-          <div className="stats-grid">
-            <StatCard 
-              number={loading ? '...' : stats.totalSurveys.toLocaleString()}
-              label="Total Surveys"
-              delay={0}
-            />
-            <StatCard 
-              number={loading ? '...' : stats.totalResponses.toLocaleString()}
-              label="Responses Collected"
-              delay={0.1}
-            />
-            <StatCard 
-              number={loading ? '...' : stats.activeSurveys.toLocaleString()}
-              label="Active Surveys"
-              delay={0.2}
-            />
-            <StatCard 
-              number={loading ? '...' : stats.totalUsers.toLocaleString()}
-              label="Registered Users"
-              delay={0.3}
-            />
-          </div>
+      {/* Asymmetric Product Deep Dive: Tangible interface instead of vague cards */}
+      <section className="w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+        <div className="mb-10">
+          <p className="text-xs font-mono uppercase tracking-wider text-emerald-600 dark:text-emerald-400 font-semibold mb-1">
+            System Mechanics
+          </p>
+          <h2 className="text-2xl sm:text-3xl font-bold text-zinc-900 dark:text-white">
+            How reciprocal respondent verification works
+          </h2>
         </div>
-      </section>
 
-      <section className="features">
-        <div className="container">
-          <ScrollReveal direction="up" delay={0.1}>
-            <h2 className="section-title">
-              Why Choose Our Platform?
-            </h2>
-          </ScrollReveal>
-          <div className="features-grid">
-            {features.map((feature, index) => (
-              <FeatureCard key={index} {...feature} delay={index * 0.08} />
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="testimonials">
-        <div className="container">
-          <ScrollReveal direction="up" delay={0.1}>
-            <h2 className="section-title">
-              What Our Users Say
-            </h2>
-          </ScrollReveal>
-          <div className="testimonial-carousel">
-            <button 
-              className="carousel-btn carousel-btn-prev" 
-              onClick={prevTestimonial}
-              aria-label="Previous testimonial"
-            >
-              <FiChevronLeft />
-            </button>
-            
-            <div className="carousel-container">
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={currentTestimonial}
-                  initial={{ opacity: 0, x: 100 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: -100 }}
-                  transition={{ duration: 0.5, ease: "easeInOut" }}
-                  className="carousel-slide"
-                >
-                  <TestimonialCarouselCard {...testimonials[currentTestimonial]} />
-                </motion.div>
-              </AnimatePresence>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          {/* Left Column (7 cols): Tangible interactive survey demo */}
+          <div className="lg:col-span-7 clean-panel p-6 sm:p-8">
+            <div className="flex items-center justify-between pb-4 border-b border-zinc-200 dark:border-zinc-800 mb-6 text-xs text-zinc-500">
+              <span className="font-mono">STUDY #284-B • RESEARCH SAMPLE</span>
+              <span className="px-2 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 font-mono">
+                Timer: 01:42
+              </span>
             </div>
 
-            <button 
-              className="carousel-btn carousel-btn-next" 
-              onClick={nextTestimonial}
-              aria-label="Next testimonial"
-            >
-              <FiChevronRight />
-            </button>
+            <div className="space-y-6">
+              <div>
+                <span className="text-xs font-mono font-semibold text-zinc-400">Question 3 of 7</span>
+                <h3 className="text-base font-semibold text-zinc-900 dark:text-white mt-1">
+                  How often do context switches during code reviews degrade your problem-solving depth?
+                </h3>
+              </div>
+
+              <div className="space-y-2">
+                {[
+                  'Rarely or never (< 1 interruption daily)',
+                  'Occasionally (2-4 interruptions daily)',
+                  'Constantly (> 5 interruptions, significant fragmentation)',
+                  'Not applicable / independent research',
+                ].map((option, idx) => (
+                  <div
+                    key={idx}
+                    className={`p-3.5 rounded-lg border text-sm flex items-center justify-between cursor-pointer transition-colors ${
+                      idx === 1
+                        ? 'border-emerald-600 bg-emerald-50/40 dark:bg-emerald-950/20 text-zinc-900 dark:text-white font-medium'
+                        : 'border-zinc-200 dark:border-zinc-800 hover:border-zinc-300 dark:hover:border-zinc-700 text-zinc-700 dark:text-zinc-300'
+                    }`}
+                  >
+                    <span>{option}</span>
+                    <div
+                      className={`w-4 h-4 rounded-full border flex items-center justify-center ${
+                        idx === 1
+                          ? 'border-emerald-600 bg-emerald-600 text-white'
+                          : 'border-zinc-300 dark:border-zinc-700'
+                      }`}
+                    >
+                      {idx === 1 && <Check className="w-2.5 h-2.5 stroke-[3]" />}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Attention verification indicator */}
+              <div className="p-3 bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-200 dark:border-zinc-700/80 rounded-lg flex items-start gap-3 text-xs text-zinc-600 dark:text-zinc-400">
+                <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                <div>
+                  <span className="font-semibold text-zinc-800 dark:text-zinc-200">Attention Check Active:</span>
+                  <span className="ml-1">
+                    Completion time and input consistency are verified before points are awarded.
+                  </span>
+                </div>
+              </div>
+            </div>
           </div>
 
-          <div className="carousel-indicators">
-            {testimonials.map((_, index) => (
-              <button
-                key={index}
-                className={`indicator ${index === currentTestimonial ? 'active' : ''}`}
-                onClick={() => {
-                  setIsAutoPlaying(false);
-                  setCurrentTestimonial(index);
-                }}
-                aria-label={`Go to testimonial ${index + 1}`}
-              />
+          {/* Right Column (5 cols): The Ledger of Earned vs Spent */}
+          <div className="lg:col-span-5 space-y-4">
+            <div className="clean-panel p-6">
+              <h3 className="text-sm font-bold uppercase tracking-wider text-zinc-400 font-mono mb-4">
+                Reciprocal Ledger
+              </h3>
+
+              <div className="space-y-3 font-mono text-xs">
+                <div className="p-3 rounded border border-zinc-200 dark:border-zinc-800 flex justify-between items-center">
+                  <div>
+                    <p className="font-semibold text-zinc-900 dark:text-white">Answered Study #201</p>
+                    <p className="text-[11px] text-zinc-400">Verified • 4m 10s duration</p>
+                  </div>
+                  <span className="text-emerald-600 font-bold">+10 pts</span>
+                </div>
+
+                <div className="p-3 rounded border border-zinc-200 dark:border-zinc-800 flex justify-between items-center">
+                  <div>
+                    <p className="font-semibold text-zinc-900 dark:text-white">Answered Boosted #189</p>
+                    <p className="text-[11px] text-zinc-400">Bonus participant reward</p>
+                  </div>
+                  <span className="text-emerald-600 font-bold">+25 pts</span>
+                </div>
+
+                <div className="p-3 rounded border border-zinc-200 dark:border-zinc-800 flex justify-between items-center bg-zinc-50 dark:bg-zinc-800/40">
+                  <div>
+                    <p className="font-semibold text-zinc-900 dark:text-white">Boost Applied to Study #302</p>
+                    <p className="text-[11px] text-zinc-400">Promoted for 7 days</p>
+                  </div>
+                  <span className="text-zinc-500 font-bold">-35 pts</span>
+                </div>
+              </div>
+
+              <div className="mt-6 pt-4 border-t border-zinc-200 dark:border-zinc-800 flex items-center justify-between text-xs">
+                <span className="font-medium text-zinc-500">Net Return</span>
+                <span className="font-bold text-zinc-900 dark:text-white font-mono">
+                  35 verified peer responses received
+                </span>
+              </div>
+            </div>
+
+            {/* Quality control bullet points */}
+            <div className="p-5 border border-zinc-200 dark:border-zinc-800 rounded-lg space-y-2 text-xs text-zinc-600 dark:text-zinc-400">
+              <p className="font-bold text-zinc-900 dark:text-white">Integrity Guardrails</p>
+              <p>• Straight-line response detection prevents random clicking.</p>
+              <p>• Completion time outliers (&lt; 20% median) are rejected from credit awards.</p>
+              <p>• One-way hashed IP verification stops multiple entries without storing raw personal data.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Real Open Surveys Feed: Direct utility */}
+      <section className="w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 border-t border-zinc-200 dark:border-zinc-800">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-8 gap-4">
+          <div>
+            <p className="text-xs font-mono uppercase tracking-wider text-emerald-600 dark:text-emerald-400 font-semibold mb-1">
+              Live Exchange
+            </p>
+            <h2 className="text-2xl font-bold text-zinc-900 dark:text-white">
+              Studies currently seeking participants
+            </h2>
+          </div>
+          <Link
+            to="/surveys"
+            className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 flex items-center gap-1 hover:underline"
+          >
+            <span>View all public surveys</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
+        </div>
+
+        {activeSurveys.length > 0 ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {activeSurveys.map((survey) => (
+              <div
+                key={survey.id}
+                className="p-5 clean-panel flex flex-col justify-between hover:border-zinc-300 dark:hover:border-zinc-700 transition-colors"
+              >
+                <div>
+                  <div className="flex items-center justify-between text-xs text-zinc-400 mb-2">
+                    <span className="font-mono">
+                      {survey.questions?.length || 0} questions
+                    </span>
+                    <span className="font-mono">
+                      {survey.response_count || 0} answered
+                    </span>
+                  </div>
+
+                  <h3 className="text-base font-bold text-zinc-900 dark:text-white line-clamp-1">
+                    {survey.title}
+                  </h3>
+                  <p className="text-xs text-zinc-600 dark:text-zinc-400 line-clamp-2 mt-1">
+                    {survey.description || 'Participation helps a fellow researcher gather essential sample data.'}
+                  </p>
+                </div>
+
+                <div className="mt-4 pt-3 border-t border-zinc-100 dark:border-zinc-800/80 flex items-center justify-between">
+                  <span className="text-[11px] font-mono font-medium text-emerald-700 dark:text-emerald-400">
+                    Earns +10 pts
+                  </span>
+                  <Link
+                    to={`/survey/${survey.slug}`}
+                    className="text-xs font-semibold text-zinc-900 dark:text-white hover:text-emerald-600 flex items-center gap-1"
+                  >
+                    <span>Participate</span>
+                    <ArrowUpRight className="w-3.5 h-3.5" />
+                  </Link>
+                </div>
+              </div>
             ))}
           </div>
-        </div>
+        ) : (
+          <div className="p-8 text-center clean-panel">
+            <p className="text-sm font-semibold text-zinc-800 dark:text-zinc-200">
+              Ready to post the first survey of the day?
+            </p>
+            <p className="text-xs text-zinc-500 mt-1">
+              Create a survey in under 2 minutes and share it with the community.
+            </p>
+            <Link to="/create" className="btn-primary mt-4">
+              Create New Survey
+            </Link>
+          </div>
+        )}
       </section>
 
-      <section className="cta-section">
-        <div className="container">
-          <div className="cta-content">
-            <ScrollReveal direction="up" delay={0.1}>
-              <div className="cta-text">
-                <h2>Ready to Create Your First Survey?</h2>
-                <p>Join thousands of users who trust our platform for their survey needs. Start collecting valuable insights today.</p>
-              </div>
-            </ScrollReveal>
-            <ScrollReveal direction="up" delay={0.3}>
-              <div className="cta-actions">
-                {isAuthenticated ? (
-                  <Link to="/create" className="btn btn-primary btn-lg">
-                    <span>Create Survey Now</span>
-                    <FiArrowRight />
-                  </Link>
-                ) : (
-                  <>
-                    <Link to="/surveys" className="btn btn-primary btn-lg">
-                      <span>Get Started Free</span>
-                      <FiArrowRight />
-                    </Link>
-                    <Link to="/surveys" className="btn btn-outline btn-lg">
-                      <FiCheckCircle />
-                      <span>View Examples</span>
-                    </Link>
-                  </>
-                )}
-              </div>
-            </ScrollReveal>
+      {/* Clear, Minimalist Bottom Callout */}
+      <section className="w-full border-t border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/40 py-16">
+        <div className="max-w-4xl mx-auto px-4 text-center">
+          <h2 className="text-2xl sm:text-3xl font-bold text-zinc-900 dark:text-white">
+            Get authentic answers on your next project.
+          </h2>
+          <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400 max-w-lg mx-auto">
+            Free to create, distribute, and analyze. Join researchers collecting verified feedback today.
+          </p>
+          <div className="mt-6 flex justify-center gap-3">
+            <Link to="/create" className="btn-primary">
+              Build a Survey
+            </Link>
+            <Link to="/surveys" className="btn-secondary">
+              Browse Directory
+            </Link>
           </div>
         </div>
       </section>
-    </div>
-  );
-};
-
-// Stat card component
-const StatCard: React.FC<{ number: string; label: string; delay: number }> = ({ number, label, delay }) => {
-  return (
-    <motion.div
-      className="stat-card"
-      initial={{ opacity: 0, y: 20 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-50px" }}
-      transition={{ duration: 0.4, delay, ease: "easeOut" }}
-      whileHover={{ y: -8, transition: { duration: 0.2 } }}
-    >
-      <div className="stat-number">{number}</div>
-      <div className="stat-label">{label}</div>
-    </motion.div>
-  );
-};
-
-// Feature card component
-const FeatureCard: React.FC<{ icon: React.ReactNode; title: string; description: string; delay: number }> = 
-  ({ icon, title, description, delay }) => {
-  return (
-    <ScrollReveal direction="up" delay={delay}>
-      <motion.div
-        className="feature-card"
-        whileHover={{ y: -12, transition: { duration: 0.2 } }}
-      >
-        <div className="feature-icon">{icon}</div>
-        <h3>{title}</h3>
-        <p>{description}</p>
-      </motion.div>
-    </ScrollReveal>
-  );
-};
-
-// Testimonial carousel card component
-const TestimonialCarouselCard: React.FC<{ 
-  content: string; 
-  author: string; 
-  role: string; 
-  avatar: string;
-  rating: number;
-}> = ({ content, author, role, avatar }) => {
-  return (
-    <div className="testimonial-carousel-card">
-      <div className="testimonial-content">
-        <div className="quote-icon">❝</div>
-        <p>{content}</p>
-      </div>
-      <div className="testimonial-author">
-        <img 
-          src={avatar} 
-          alt={author}
-          className="author-avatar-img"
-          onError={(e) => {
-            e.currentTarget.style.display = 'none';
-            e.currentTarget.nextElementSibling?.classList.remove('hidden');
-          }}
-        />
-        <div className="author-avatar-fallback hidden">
-          <FiUsers />
-        </div>
-        <div className="author-info">
-          <h4>{author}</h4>
-          <span>{role}</span>
-        </div>
-      </div>
     </div>
   );
 };

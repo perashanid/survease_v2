@@ -1,444 +1,148 @@
 import React, { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, Link } from 'react-router-dom';
 import { SurveyService, Survey } from '../services/surveyService';
 import { useAuth } from '../contexts/AuthContext';
 import { useNotifications } from '../contexts/NotificationContext';
 import { timeTrackingService } from '../services/timeTrackingService';
 import { detectDevice } from '../utils/deviceDetection';
-import AuthModal from '../components/auth/AuthModal';
-import { FiUser, FiEyeOff } from 'react-icons/fi';
-import './SurveyResponse.css';
+import { useToast } from '../components/shared/ToastContainer';
+import {
+  CheckCircle2,
+  ArrowRight,
+  ArrowLeft,
+  Star,
+  Check,
+  Send,
+  AlertCircle,
+  Home,
+  Globe,
+  Zap
+} from 'lucide-react';
 
-interface QuestionResponse {
-  [questionId: string]: any;
-}
-
-const SurveyResponse: React.FC = () => {
+export const SurveyResponse: React.FC = () => {
   const { slug, token } = useParams<{ slug?: string; token?: string }>();
-  const navigate = useNavigate();
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
   const { refreshUnreadCount } = useNotifications();
-  
-  // Get invitation token from URL parameters
-  const urlParams = new URLSearchParams(window.location.search);
-  const invitationToken = urlParams.get('token');
-  const customLinkToken = token; // From route params for /survey/custom/:token
-  
+  const toast = useToast();
+
   const [survey, setSurvey] = useState<Survey | null>(null);
-  const [responses, setResponses] = useState<QuestionResponse>({});
-  const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState('');
   const [submitted, setSubmitted] = useState(false);
-  const [respondentEmail, setRespondentEmail] = useState('');
-  const [showProgress, setShowProgress] = useState(true);
-  
-  // New states for anonymous voting flow
-  const [showAuthChoice, setShowAuthChoice] = useState(false);
-  const [showAuthModal, setShowAuthModal] = useState(false);
-  const [isAnonymous, setIsAnonymous] = useState(false);
-  
-  // Timing tracking states
-  const [, setCompletionTime] = useState<number | null>(null);
+  const [error, setError] = useState('');
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [answers, setAnswers] = useState<Record<string, any>>({});
+  const [pointsEarned, setPointsEarned] = useState<number | null>(null);
 
   useEffect(() => {
     if (slug) {
-      fetchSurvey();
+      loadSurvey();
     }
   }, [slug]);
 
-  // Scroll to top when question changes
-  useEffect(() => {
-    if (survey && currentQuestionIndex >= 0) {
-      const questionContainer = document.querySelector('.question-container');
-      if (questionContainer) {
-        questionContainer.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      } else {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      }
-    }
-  }, [currentQuestionIndex, survey]);
-
-  const fetchSurvey = async () => {
+  const loadSurvey = async () => {
     try {
       setLoading(true);
-      const surveyData = await SurveyService.getSurveyBySlug(slug!, invitationToken || undefined);
-      setSurvey(surveyData);
-      setShowProgress(surveyData.settings.show_results || false);
-      
-      // Start time tracking when survey is loaded
-      if (slug && !timeTrackingService.isSurveyTracked(slug)) {
-        timeTrackingService.startSurvey(slug);
-      }
-      
-      // Show authentication choice for unauthenticated users
-      // They can choose to login or proceed anonymously (if allowed)
-      if (!isAuthenticated) {
-        setShowAuthChoice(true);
-      }
+      setError('');
+      const data = await SurveyService.getSurveyBySlug(slug!, token);
+      setSurvey(data);
+      timeTrackingService.startSurvey(slug!);
     } catch (err: any) {
-      const errorCode = err.response?.data?.error?.code;
-      const errorMessage = err.response?.data?.error?.message || 'Failed to load survey';
-      
-      if (errorCode === 'ALREADY_RESPONDED') {
-        setSubmitted(true); // Show the "already responded" state
-      } else if (errorCode === 'SURVEY_PRIVATE') {
-        setError('This survey is private. You need a valid invitation link to access it.');
-      } else if (errorCode === 'INVITATION_EXPIRED') {
-        setError('This invitation has expired. Please contact the survey creator for a new invitation.');
-      } else if (errorCode === 'INVITATION_USAGE_EXCEEDED') {
-        setError('This invitation has reached its usage limit. Please contact the survey creator for a new invitation.');
-      } else if (errorCode === 'SURVEY_NOT_FOUND') {
-        setError('Survey not found. The survey may have been deleted or the link is incorrect.');
-      } else if (errorCode === 'SURVEY_CLOSED') {
-        setError('This survey is no longer accepting responses.');
+      const code = err.response?.data?.error?.code;
+      if (code === 'ALREADY_RESPONDED') {
+        setSubmitted(true);
       } else {
-        setError(errorMessage);
+        setError(err.response?.data?.error?.message || 'Failed to load survey');
       }
     } finally {
       setLoading(false);
     }
   };
 
-  const handleResponseChange = (questionId: string, value: any) => {
-    setResponses(prev => ({
+  const handleAnswerChange = (questionId: string, val: any) => {
+    setAnswers((prev) => ({
       ...prev,
-      [questionId]: value
+      [questionId]: val,
     }));
   };
 
-  const validateCurrentQuestion = (): boolean => {
-    if (!survey) return false;
-    
-    const currentQuestion = survey.questions[currentQuestionIndex];
-    const response = responses[currentQuestion.id];
-    
-    if (currentQuestion.required && (response === undefined || response === null || response === '')) {
-      setError(`Please answer the required question: "${currentQuestion.question}"`);
-      return false;
-    }
-    
-    setError('');
-    return true;
-  };
-
-  const scrollToTop = () => {
-    // Scroll to the top of the question container smoothly
-    const questionContainer = document.querySelector('.question-container');
-    if (questionContainer) {
-      questionContainer.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    } else {
-      // Fallback to window scroll
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-  };
-
-  const nextQuestion = () => {
-    if (validateCurrentQuestion() && currentQuestionIndex < survey!.questions.length - 1) {
-      setCurrentQuestionIndex(prev => prev + 1);
-      // Scroll to top after state update
-      setTimeout(() => scrollToTop(), 100);
-    }
-  };
-
-  const previousQuestion = () => {
-    if (currentQuestionIndex > 0) {
-      setCurrentQuestionIndex(prev => prev - 1);
-      setError('');
-      // Scroll to top after state update
-      setTimeout(() => scrollToTop(), 100);
-    }
-  };
-
-  const handleAuthChoice = (choice: 'login' | 'anonymous') => {
-    if (choice === 'login') {
-      setShowAuthModal(true);
-      setShowAuthChoice(false);
-    } else {
-      // User chose to continue anonymously
-      setIsAnonymous(true);
-      setShowAuthChoice(false);
-    }
-  };
-
-
-
-  const handleSubmit = async () => {
-    if (!survey || !slug) return;
-    
-    // Check authentication requirements before submission
-    if (!survey.settings.allow_anonymous && !isAuthenticated) {
-      setShowAuthChoice(true);
+  const handleNext = () => {
+    if (!survey) return;
+    const currentQ = survey.questions[currentIndex];
+    if (currentQ?.required && (answers[currentQ.id] === undefined || answers[currentQ.id] === '')) {
+      toast.warning('This question requires an answer.');
       return;
     }
-    
-    // Validate all required questions
-    for (const question of survey.questions) {
-      const response = responses[question.id];
-      if (question.required && (response === undefined || response === null || response === '')) {
-        setError(`Please answer the required question: "${question.question}"`);
-        return;
-      }
+    if (currentIndex < survey.questions.length - 1) {
+      setCurrentIndex(currentIndex + 1);
+    }
+  };
+
+  const handlePrevious = () => {
+    if (currentIndex > 0) {
+      setCurrentIndex(currentIndex - 1);
+    }
+  };
+
+  const handleSubmit = async () => {
+    if (!survey) return;
+    const currentQ = survey.questions[currentIndex];
+    if (currentQ?.required && (answers[currentQ.id] === undefined || answers[currentQ.id] === '')) {
+      toast.warning('Please answer the required question before submitting.');
+      return;
     }
 
-    setSubmitting(true);
-    setError('');
-
     try {
-      // Calculate completion time
-      const calculatedCompletionTime = timeTrackingService.calculateCompletionTime(slug);
-      const surveyStartTime = timeTrackingService.getStartTime(slug);
-      
-      setCompletionTime(calculatedCompletionTime);
-
-      // Detect device info
+      setSubmitting(true);
+      const completionTime = timeTrackingService.calculateCompletionTime(slug!) || undefined;
+      timeTrackingService.clearSurveyTracking(slug!);
       const deviceInfo = detectDevice();
 
-      const submissionData = {
-        responses,
-        ...(respondentEmail && { respondent_email: respondentEmail }),
-        ...(calculatedCompletionTime && { completion_time: calculatedCompletionTime }),
-        ...(surveyStartTime && { started_at: surveyStartTime }),
+      const responsePayload = {
+        responses: answers,
+        respondent_email: user?.email,
+        completion_time: completionTime,
         device_info: deviceInfo,
-        is_anonymous: isAnonymous,
-        ...(customLinkToken && { custom_link_token: customLinkToken })
+        is_anonymous: !isAuthenticated,
+        custom_link_token: token,
       };
 
-      const result = await SurveyService.submitResponse(slug || '', submissionData);
-      
-      // Clear tracking data after successful submission
-      timeTrackingService.clearSurveyTracking(slug);
-      
-      console.log('[SurveyResponse] Survey submitted successfully', result);
-      
-      // Trigger points update event immediately
-      console.log('[SurveyResponse] Dispatching pointsUpdated event (immediate)');
-      window.dispatchEvent(new Event('pointsUpdated'));
-      
-      // Refresh notification count
-      refreshUnreadCount();
-      
-      // Also dispatch after a short delay to ensure backend processing is complete
-      setTimeout(() => {
-        console.log('[SurveyResponse] Dispatching pointsUpdated event (delayed)');
-        window.dispatchEvent(new Event('pointsUpdated'));
-        refreshUnreadCount();
-      }, 500);
-      
-      // Note: Response locking is handled on the survey owner's side
-      // The respondent (current user) has completed their part
-      // The survey owner will need to complete the respondent's survey to unlock this response
-      
+      const result = await SurveyService.submitResponse(survey.id, responsePayload);
+
       setSubmitted(true);
-    } catch (err: any) {
-      const errorCode = err.response?.data?.error?.code;
-      const errorMessage = err.response?.data?.error?.message || 'Failed to submit response';
-      
-      if (errorCode === 'ALREADY_RESPONDED') {
-        // Clear tracking data even if already responded
-        timeTrackingService.clearSurveyTracking(slug);
-        setSubmitted(true); // Show success state even if already responded
-      } else {
-        setError(errorMessage);
+      if (result?.points_earned) {
+        setPointsEarned(result.points_earned);
+        window.dispatchEvent(new Event('pointsUpdated'));
       }
+      refreshUnreadCount();
+    } catch (err: any) {
+      toast.error(err.response?.data?.error?.message || 'Submission failed');
     } finally {
       setSubmitting(false);
     }
   };
 
-  const renderQuestion = (question: any) => {
-    const value = responses[question.id];
-
-    switch (question.type) {
-      case 'text':
-      case 'email':
-        return (
-          <input
-            type={question.type}
-            value={value || ''}
-            onChange={(e) => handleResponseChange(question.id, e.target.value)}
-            className="form-input"
-            placeholder="Enter your answer..."
-            required={question.required}
-          />
-        );
-
-      case 'textarea':
-        return (
-          <textarea
-            value={value || ''}
-            onChange={(e) => handleResponseChange(question.id, e.target.value)}
-            className="form-textarea"
-            placeholder="Enter your answer..."
-            rows={4}
-            required={question.required}
-          />
-        );
-
-      case 'number':
-        return (
-          <input
-            type="number"
-            value={value || ''}
-            onChange={(e) => handleResponseChange(question.id, e.target.value)}
-            className="form-input"
-            placeholder="Enter a number..."
-            required={question.required}
-          />
-        );
-
-      case 'date':
-        return (
-          <input
-            type="date"
-            value={value || ''}
-            onChange={(e) => handleResponseChange(question.id, e.target.value)}
-            className="form-input"
-            required={question.required}
-          />
-        );
-
-      case 'multiple_choice':
-      case 'dropdown':
-        return (
-          <div className="options-container">
-            {question.type === 'dropdown' ? (
-              <select
-                value={value || ''}
-                onChange={(e) => handleResponseChange(question.id, e.target.value)}
-                className="form-input"
-                required={question.required}
-              >
-                <option value="">Select an option...</option>
-                {question.options?.map((option: string, index: number) => (
-                  <option key={index} value={option}>
-                    {option}
-                  </option>
-                ))}
-              </select>
-            ) : (
-              question.options?.map((option: string, index: number) => (
-                <label key={index} className="radio-label">
-                  <input
-                    type="radio"
-                    name={question.id}
-                    value={option}
-                    checked={value === option}
-                    onChange={(e) => handleResponseChange(question.id, e.target.value)}
-                    required={question.required}
-                  />
-                  <span className="radio-text">{option}</span>
-                </label>
-              ))
-            )}
-          </div>
-        );
-
-      case 'checkbox':
-        return (
-          <div className="options-container">
-            {question.options?.map((option: string, index: number) => (
-              <label key={index} className="checkbox-label">
-                <input
-                  type="checkbox"
-                  checked={Array.isArray(value) && value.includes(option)}
-                  onChange={(e) => {
-                    const currentValues = Array.isArray(value) ? value : [];
-                    if (e.target.checked) {
-                      handleResponseChange(question.id, [...currentValues, option]);
-                    } else {
-                      handleResponseChange(question.id, currentValues.filter(v => v !== option));
-                    }
-                  }}
-                />
-                <span className="checkbox-text">{option}</span>
-              </label>
-            ))}
-          </div>
-        );
-
-      case 'rating':
-        const minRating = question.min_rating || 1;
-        const maxRating = question.max_rating || 5;
-        return (
-          <div className="rating-container">
-            <div className="rating-scale">
-              <span className="rating-label">
-                {minRating} (Poor)
-              </span>
-              <div className="rating-buttons">
-                {Array.from({ length: maxRating - minRating + 1 }, (_, i) => {
-                  const ratingValue = minRating + i;
-                  return (
-                    <button
-                      key={ratingValue}
-                      type="button"
-                      className={`rating-button ${value === ratingValue ? 'selected' : ''}`}
-                      onClick={() => handleResponseChange(question.id, ratingValue)}
-                    >
-                      {ratingValue}
-                    </button>
-                  );
-                })}
-              </div>
-              <span className="rating-label">
-                {maxRating} (Excellent)
-              </span>
-            </div>
-          </div>
-        );
-
-      default:
-        return (
-          <div className="error">
-            Unsupported question type: {question.type}
-          </div>
-        );
-    }
-  };
-
   if (loading) {
     return (
-      <div className="survey-response">
-        <div className="container">
-          <div className="loading">
-            <div className="spinner"></div>
-            <p>Loading survey...</p>
-          </div>
-        </div>
+      <div className="min-h-[70vh] flex flex-col items-center justify-center">
+        <div className="spinner mb-3" />
+        <p className="text-xs font-mono text-zinc-500">Loading study...</p>
       </div>
     );
   }
 
-  if (error && !survey) {
-    const isPrivateError = error.includes('private') || error.includes('invitation');
-    
+  if (error) {
     return (
-      <div className="survey-response">
-        <div className="container">
-          <div className="error-state">
-            <h1>Survey Not Available</h1>
-            <p>{error}</p>
-            {isPrivateError && (
-              <div className="error-help">
-                <h3>Need access to this survey?</h3>
-                <ul>
-                  <li>Check that you're using the complete invitation link</li>
-                  <li>Make sure the invitation hasn't expired</li>
-                  <li>Contact the survey creator for a new invitation</li>
-                </ul>
-              </div>
-            )}
-            <div className="error-actions">
-              <button onClick={() => navigate('/')} className="btn btn-primary">
-                Go Home
-              </button>
-              <button onClick={() => navigate('/surveys')} className="btn btn-outline">
-                Browse Public Surveys
-              </button>
-            </div>
+      <div className="min-h-[70vh] flex items-center justify-center p-4">
+        <div className="max-w-md w-full p-8 clean-panel text-center">
+          <div className="w-10 h-10 rounded border border-rose-200 dark:border-rose-800 text-rose-600 flex items-center justify-center mx-auto mb-4">
+            <AlertCircle className="w-5 h-5" />
           </div>
+          <h2 className="text-lg font-bold text-zinc-900 dark:text-white mb-1">Survey Unavailable</h2>
+          <p className="text-xs text-zinc-500 mb-5 leading-relaxed">{error}</p>
+          <Link to="/surveys" className="btn-primary">
+            <span>Explore Active Studies</span>
+          </Link>
         </div>
       </div>
     );
@@ -446,212 +150,269 @@ const SurveyResponse: React.FC = () => {
 
   if (submitted) {
     return (
-      <div className="survey-response">
-        <div className="container">
-          <div className="success-state">
-            <div className="success-icon">✓</div>
-            <h1>Thank You!</h1>
-            <p>Your response has been submitted successfully.</p>
-            {survey?.settings.show_results && (
-              <p>You can view the results once they are available.</p>
-            )}
-            <button onClick={() => navigate('/surveys')} className="btn btn-primary">
-              Take Another Survey
-            </button>
+      <div className="min-h-[75vh] flex items-center justify-center p-4 animate-fade-in">
+        <div className="max-w-md w-full p-8 clean-panel text-center">
+          <div className="w-12 h-12 rounded border border-emerald-200 dark:border-emerald-800 text-emerald-600 flex items-center justify-center mx-auto mb-4">
+            <CheckCircle2 className="w-6 h-6" />
           </div>
-        </div>
-      </div>
-    );
-  }
 
-  // Show authentication choice modal
-  if (showAuthChoice && survey) {
-    return (
-      <div className="survey-response">
-        <div className="container">
-          <div className="auth-choice-modal">
-            <div className="auth-choice-content">
-              <h1>{survey.title}</h1>
-              {survey.description && (
-                <p className="survey-description">{survey.description}</p>
-              )}
-              
-              <div className="auth-choice-section">
-                <h2>Before you start...</h2>
-                <p>
-                  {survey.settings.allow_anonymous 
-                    ? "Choose how you'd like to participate in this survey."
-                    : "This survey requires you to sign in to participate."
-                  }
-                </p>
-                
-                <div className="auth-choice-buttons">
-                  <button
-                    onClick={() => handleAuthChoice('login')}
-                    className="btn btn-primary auth-choice-btn"
-                  >
-                    <div className="choice-content">
-                      <span className="choice-icon"><FiUser /></span>
-                      <div className="choice-text">
-                        <strong>Sign In</strong>
-                        <small>Earn points and track your survey history</small>
-                      </div>
-                    </div>
-                  </button>
-                  
-                  {survey.settings.allow_anonymous && (
-                    <button
-                      onClick={() => handleAuthChoice('anonymous')}
-                      className="btn btn-outline auth-choice-btn"
-                    >
-                      <div className="choice-content">
-                        <span className="choice-icon"><FiEyeOff /></span>
-                        <div className="choice-text">
-                          <strong>Continue Anonymously</strong>
-                          <small>Quick participation without an account</small>
-                        </div>
-                      </div>
-                    </button>
-                  )}
-                </div>
-                
-                {!survey.settings.allow_anonymous && (
-                  <div className="auth-requirement-note">
-                    <p><strong>Note:</strong> This survey requires authentication to ensure response quality.</p>
-                  </div>
-                )}
-              </div>
+          <h2 className="text-xl font-bold text-zinc-900 dark:text-white mb-1">
+            Response Verified & Submitted
+          </h2>
+          <p className="text-xs text-zinc-500 max-w-sm mx-auto leading-relaxed">
+            Your answers have been recorded for the study creator.
+          </p>
+
+          {pointsEarned && pointsEarned > 0 && (
+            <div className="my-5 p-3 rounded border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 text-amber-800 dark:text-amber-300 inline-flex items-center gap-2 font-mono text-xs font-semibold">
+              <Zap className="w-3.5 h-3.5 fill-current text-amber-600" />
+              <span>+{pointsEarned} credits added to your balance</span>
             </div>
+          )}
+
+          <div className="mt-6 flex gap-3 justify-center">
+            <Link to="/surveys" className="btn-primary !text-xs">
+              <Globe className="w-3.5 h-3.5 mr-1.5" />
+              <span>Take Another Survey</span>
+            </Link>
+            <Link to="/" className="btn-secondary !text-xs">
+              <Home className="w-3.5 h-3.5 mr-1.5" />
+              <span>Home</span>
+            </Link>
           </div>
         </div>
-        
-        {showAuthModal && (
-          <AuthModal
-            mode="login"
-            onClose={() => setShowAuthModal(false)}
-            onSwitchMode={(_mode) => {}}
-          />
-        )}
       </div>
     );
   }
 
-  if (!survey) return null;
+  if (!survey || survey.questions.length === 0) {
+    return null;
+  }
 
-  const currentQuestion = survey.questions[currentQuestionIndex];
-  const progress = ((currentQuestionIndex + 1) / survey.questions.length) * 100;
-  const isLastQuestion = currentQuestionIndex === survey.questions.length - 1;
+  const currentQ = survey.questions[currentIndex];
+  const progressPercent = Math.round(((currentIndex + 1) / survey.questions.length) * 100);
 
   return (
-    <div className="survey-response">
-      <div className="container">
-        <div className="survey-header">
-          <h1>{survey.title}</h1>
-          {survey.description && (
-            <p className="survey-description">{survey.description}</p>
-          )}
-          
-          {showProgress && (
-            <div className="progress-container">
-              <div className="progress-bar">
-                <div 
-                  className="progress-fill" 
-                  style={{ width: `${progress}%` }}
-                ></div>
-              </div>
-              <span className="progress-text">
-                Question {currentQuestionIndex + 1} of {survey.questions.length}
-              </span>
-            </div>
-          )}
-        </div>
-
-        <div className="question-container">
-          <div className="question-card">
-            <div className="question-header">
-              <h2 className="question-text">
-                {currentQuestion.question}
-                {currentQuestion.required && <span className="required">*</span>}
-              </h2>
-            </div>
-
-            <div className="question-content">
-              {renderQuestion(currentQuestion)}
-            </div>
-
-            {error && (
-              <div className="error-message">
-                {error}
-              </div>
-            )}
-
-            {/* Email collection for last question if enabled */}
-            {isLastQuestion && survey.settings.collect_email && (
-              <div className="email-collection">
-                <label className="form-label">
-                  Email Address {survey.settings.collect_email && <span className="required">*</span>}
-                </label>
-                <input
-                  type="email"
-                  value={respondentEmail}
-                  onChange={(e) => setRespondentEmail(e.target.value)}
-                  className="form-input"
-                  placeholder="Enter your email address..."
-                  required={survey.settings.collect_email}
-                />
-              </div>
-            )}
-
-            <div className="question-actions">
-              <div className="nav-buttons">
-                {currentQuestionIndex > 0 && (
-                  <button
-                    type="button"
-                    onClick={previousQuestion}
-                    className="btn btn-secondary"
-                  >
-                    Previous
-                  </button>
-                )}
-                
-                {!isLastQuestion ? (
-                  <button
-                    type="button"
-                    onClick={nextQuestion}
-                    className="btn btn-primary"
-                  >
-                    Next
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={handleSubmit}
-                    disabled={submitting}
-                    className="btn btn-primary"
-                  >
-                    {submitting ? 'Submitting...' : 'Submit Survey'}
-                  </button>
-                )}
-              </div>
-            </div>
+    <div className="max-w-2xl mx-auto px-4 py-12 w-full animate-fade-in flex flex-col min-h-[80vh] justify-between">
+      <div>
+        {/* Progress header */}
+        <div className="mb-6">
+          <div className="flex items-center justify-between text-xs font-mono text-zinc-400 mb-1.5">
+            <span>
+              Question {currentIndex + 1} of {survey.questions.length}
+            </span>
+            <span>{progressPercent}%</span>
+          </div>
+          <div className="w-full bg-zinc-100 dark:bg-zinc-800 h-1.5 rounded overflow-hidden">
+            <div
+              className="bg-emerald-600 h-full transition-all duration-200"
+              style={{ width: `${progressPercent}%` }}
+            />
           </div>
         </div>
 
-        <div className="survey-footer">
-          <p className="survey-info">
-            Responses: {survey.response_count} • 
-            Created: {new Date(survey.created_at).toLocaleDateString()}
-          </p>
+        <div className="mb-6 pb-4 border-b border-zinc-200 dark:border-zinc-800">
+          <h1 className="text-lg font-bold text-zinc-900 dark:text-white">{survey.title}</h1>
+          {survey.description && (
+            <p className="text-xs text-zinc-500 mt-1 leading-relaxed">
+              {survey.description}
+            </p>
+          )}
+        </div>
+
+        {/* Current Question */}
+        <div className="clean-panel p-6">
+          <div className="mb-5">
+            <div className="flex items-start gap-2">
+              <span className="font-mono text-xs font-bold text-zinc-400 mt-0.5">
+                Q{currentIndex + 1}.
+              </span>
+              <h2 className="text-base font-semibold text-zinc-900 dark:text-white leading-snug">
+                {currentQ.question}
+                {currentQ.required && <span className="text-rose-600 ml-1 font-bold">*</span>}
+              </h2>
+            </div>
+          </div>
+
+          {/* Question Input rendering */}
+          <div className="space-y-3">
+            {currentQ.type === 'text' && (
+              <input
+                type="text"
+                autoFocus
+                value={answers[currentQ.id] || ''}
+                onChange={(e) => handleAnswerChange(currentQ.id, e.target.value)}
+                placeholder="Type your answer..."
+                className="w-full px-3 py-2 text-xs rounded border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-emerald-600"
+              />
+            )}
+
+            {currentQ.type === 'textarea' && (
+              <textarea
+                rows={4}
+                autoFocus
+                value={answers[currentQ.id] || ''}
+                onChange={(e) => handleAnswerChange(currentQ.id, e.target.value)}
+                placeholder="Write your response..."
+                className="w-full px-3 py-2 text-xs rounded border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-emerald-600"
+              />
+            )}
+
+            {currentQ.type === 'email' && (
+              <input
+                type="email"
+                autoFocus
+                value={answers[currentQ.id] || ''}
+                onChange={(e) => handleAnswerChange(currentQ.id, e.target.value)}
+                placeholder="name@example.com"
+                className="w-full px-3 py-2 text-xs rounded border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-emerald-600"
+              />
+            )}
+
+            {currentQ.type === 'number' && (
+              <input
+                type="number"
+                autoFocus
+                value={answers[currentQ.id] || ''}
+                onChange={(e) => handleAnswerChange(currentQ.id, e.target.value)}
+                placeholder="Numeric value..."
+                className="w-full px-3 py-2 text-xs rounded border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-emerald-600"
+              />
+            )}
+
+            {currentQ.type === 'date' && (
+              <input
+                type="date"
+                value={answers[currentQ.id] || ''}
+                onChange={(e) => handleAnswerChange(currentQ.id, e.target.value)}
+                className="w-full px-3 py-2 text-xs rounded border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-emerald-600"
+              />
+            )}
+
+            {currentQ.type === 'rating' && (
+              <div className="flex gap-2 justify-center py-3">
+                {[1, 2, 3, 4, 5].map((val) => {
+                  const selected = answers[currentQ.id] === val;
+                  return (
+                    <button
+                      key={val}
+                      type="button"
+                      onClick={() => handleAnswerChange(currentQ.id, val)}
+                      className={`w-11 h-11 rounded border flex flex-col items-center justify-center font-mono text-xs font-semibold transition-colors ${
+                        selected
+                          ? 'bg-emerald-700 text-white border-emerald-700'
+                          : 'border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 hover:border-zinc-400 bg-white dark:bg-zinc-900'
+                      }`}
+                    >
+                      <Star className={`w-3.5 h-3.5 mb-0.5 ${selected ? 'fill-current' : ''}`} />
+                      <span>{val}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {currentQ.type === 'multiple_choice' && (
+              <div className="space-y-2">
+                {(currentQ.options || []).map((opt, oIdx) => {
+                  const selected = answers[currentQ.id] === opt;
+                  return (
+                    <button
+                      key={oIdx}
+                      type="button"
+                      onClick={() => handleAnswerChange(currentQ.id, opt)}
+                      className={`w-full p-3 rounded border text-left text-xs font-medium transition-colors flex items-center justify-between ${
+                        selected
+                          ? 'border-emerald-600 bg-emerald-50/50 dark:bg-emerald-950/20 text-zinc-900 dark:text-white font-semibold'
+                          : 'border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300 hover:border-zinc-300'
+                      }`}
+                    >
+                      <span>{opt}</span>
+                      <div
+                        className={`w-4 h-4 rounded-full border flex items-center justify-center ${
+                          selected
+                            ? 'border-emerald-600 bg-emerald-600 text-white'
+                            : 'border-zinc-300 dark:border-zinc-700'
+                        }`}
+                      >
+                        {selected && <Check className="w-2.5 h-2.5 stroke-[3]" />}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {currentQ.type === 'checkbox' && (
+              <div className="space-y-2">
+                {(currentQ.options || []).map((opt, oIdx) => {
+                  const currentSelected: string[] = answers[currentQ.id] || [];
+                  const isChecked = currentSelected.includes(opt);
+                  return (
+                    <button
+                      key={oIdx}
+                      type="button"
+                      onClick={() => {
+                        const updated = isChecked
+                          ? currentSelected.filter((item) => item !== opt)
+                          : [...currentSelected, opt];
+                        handleAnswerChange(currentQ.id, updated);
+                      }}
+                      className={`w-full p-3 rounded border text-left text-xs font-medium transition-colors flex items-center justify-between ${
+                        isChecked
+                          ? 'border-emerald-600 bg-emerald-50/50 dark:bg-emerald-950/20 text-zinc-900 dark:text-white font-semibold'
+                          : 'border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300 hover:border-zinc-300'
+                      }`}
+                    >
+                      <span>{opt}</span>
+                      <div
+                        className={`w-4 h-4 rounded border flex items-center justify-center ${
+                          isChecked
+                            ? 'border-emerald-600 bg-emerald-600 text-white'
+                            : 'border-zinc-300 dark:border-zinc-700'
+                        }`}
+                      >
+                        {isChecked && <Check className="w-2.5 h-2.5 stroke-[3]" />}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
         </div>
       </div>
-      
-      {showAuthModal && (
-        <AuthModal
-          mode="login"
-          onClose={() => setShowAuthModal(false)}
-          onSwitchMode={(_mode) => {}}
-        />
-      )}
+
+      {/* Navigation Footer */}
+      <div className="flex items-center justify-between pt-6 border-t border-zinc-200 dark:border-zinc-800 mt-8">
+        <button
+          onClick={handlePrevious}
+          disabled={currentIndex === 0}
+          className="btn-secondary !text-xs !py-1.5 disabled:opacity-20"
+        >
+          <ArrowLeft className="w-3.5 h-3.5 mr-1" />
+          <span>Previous</span>
+        </button>
+
+        {currentIndex < survey.questions.length - 1 ? (
+          <button
+            onClick={handleNext}
+            className="btn-primary !text-xs !py-1.5"
+          >
+            <span>Next</span>
+            <ArrowRight className="w-3.5 h-3.5 ml-1" />
+          </button>
+        ) : (
+          <button
+            onClick={handleSubmit}
+            disabled={submitting}
+            className="btn-primary !text-xs !py-1.5"
+          >
+            <Send className="w-3.5 h-3.5 mr-1" />
+            <span>{submitting ? 'Submitting...' : 'Submit Answers'}</span>
+          </button>
+        )}
+      </div>
     </div>
   );
 };

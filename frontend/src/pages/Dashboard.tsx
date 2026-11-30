@@ -2,423 +2,312 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { SurveyService, Survey } from '../services/surveyService';
 import { useAuth } from '../contexts/AuthContext';
-import { motion } from 'framer-motion';
-import { 
-  FiBarChart2, FiTrendingUp, FiPlus, FiSearch, FiX, 
-  FiGlobe, FiLock, FiEye, FiTrash2, FiLink, FiCopy,
-  FiCheckCircle, FiCalendar, FiHelpCircle, FiUsers,
-  FiTarget, FiZap, FiActivity
-} from 'react-icons/fi';
-import Analytics from './Analytics';
-import InvitationManager from '../components/survey/InvitationManager';
-import AttentionPanel from '../components/analytics/AttentionPanel';
+import { useToast } from '../components/shared/ToastContainer';
 import PointsBalance from '../components/reciprocal/PointsBalance';
 import BoostSurveyDialog from '../components/reciprocal/BoostSurveyDialog';
-import './Dashboard.css';
+import {
+  Plus,
+  Search,
+  Check,
+  BarChart2,
+  Trash2,
+  Globe,
+  Lock,
+  Zap,
+  ExternalLink,
+  Users,
+  FileText,
+  Share2
+} from 'lucide-react';
 
-const Dashboard: React.FC = () => {
+export const Dashboard: React.FC = () => {
   const { user } = useAuth();
+  const toast = useToast();
   const [surveys, setSurveys] = useState<Survey[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [copiedUrl, setCopiedUrl] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'overview' | 'analytics'>('overview');
-  const [showInvitationManager, setShowInvitationManager] = useState<{ surveyId: string; surveyTitle: string } | null>(null);
-  const [showBoostDialog, setShowBoostDialog] = useState<{ surveyId: string; currentBoost?: any } | null>(null);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [filterType, setFilterType] = useState<'all' | 'public' | 'private'>('all');
+  const [selectedBoostSurvey, setSelectedBoostSurvey] = useState<{ id: string } | null>(null);
 
   const fetchSurveys = useCallback(async () => {
     try {
       setLoading(true);
       const data = await SurveyService.getUserSurveys();
-      setSurveys(data);
-      setError('');
-    } catch (err: any) {
-      setError('Failed to load surveys');
-      console.error('Error fetching surveys:', err);
+      setSurveys(data || []);
+    } catch {
+      toast.error('Failed to load surveys');
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [toast]);
 
   useEffect(() => {
     fetchSurveys();
   }, [fetchSurveys]);
 
-  const handleCopyUrl = useCallback(async (slug: string) => {
+  const handleCopyUrl = async (slug: string, id: string) => {
     try {
-      const frontendUrl = `${window.location.origin}/#/survey/${slug}`;
-      await navigator.clipboard.writeText(frontendUrl);
-      setCopiedUrl(frontendUrl);
-      setTimeout(() => setCopiedUrl(null), 2000);
-    } catch (err) {
-      console.error('Failed to copy URL:', err);
+      const shareUrl = `${window.location.origin}/#/survey/${slug}`;
+      await navigator.clipboard.writeText(shareUrl);
+      setCopiedId(id);
+      toast.success('Survey link copied to clipboard');
+      setTimeout(() => setCopiedId(null), 2500);
+    } catch {
+      toast.error('Failed to copy link');
     }
-  }, []);
+  };
 
-  const handleDeleteSurvey = useCallback(async (surveyId: string, surveyTitle: string) => {
-    if (window.confirm(`Are you sure you want to delete "${surveyTitle}"? This action cannot be undone.`)) {
+  const handleDelete = async (surveyId: string, title: string) => {
+    if (window.confirm(`Delete survey "${title}"? This cannot be undone.`)) {
       try {
         await SurveyService.deleteSurvey(surveyId);
-        setSurveys(prev => prev.filter(s => s.id !== surveyId));
-      } catch (err: any) {
-        setError('Failed to delete survey');
-        console.error('Error deleting survey:', err);
+        setSurveys((prev) => prev.filter((s) => s.id !== surveyId));
+        toast.success(`Deleted "${title}"`);
+      } catch {
+        toast.error('Failed to delete survey');
       }
     }
-  }, []);
+  };
 
-  const handleToggleVisibility = useCallback(async (surveyId: string, currentVisibility: boolean, surveyTitle: string) => {
-    const newVisibility = !currentVisibility;
-    const action = newVisibility ? 'public' : 'private';
-    
-    if (window.confirm(`Are you sure you want to make "${surveyTitle}" ${action}?`)) {
-      try {
-        await SurveyService.toggleSurveyVisibility(surveyId, newVisibility);
-        setSurveys(prev => prev.map(s => 
-          s.id === surveyId 
-            ? { ...s, is_public: newVisibility }
-            : s
-        ));
-      } catch (err: any) {
-        setError('Failed to update survey visibility');
-        console.error('Error updating survey visibility:', err);
-      }
+  const handleToggleVisibility = async (surveyId: string, currentPublic: boolean) => {
+    try {
+      await SurveyService.toggleSurveyVisibility(surveyId, !currentPublic);
+      setSurveys((prev) =>
+        prev.map((s) => (s.id === surveyId ? { ...s, is_public: !currentPublic } : s))
+      );
+      toast.success(`Survey is now ${!currentPublic ? 'Public' : 'Private'}`);
+    } catch {
+      toast.error('Failed to update visibility');
     }
-  }, []);
+  };
 
-  // Memoize filtered surveys to prevent recalculation on every render
-  const filteredSurveys = useMemo(() => 
-    surveys.filter(survey =>
-      survey.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (survey.description && survey.description.toLowerCase().includes(searchQuery.toLowerCase()))
-    ),
-    [surveys, searchQuery]
-  );
+  const filteredSurveys = useMemo(() => {
+    return surveys.filter((survey) => {
+      const matchesSearch =
+        survey.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        (survey.description && survey.description.toLowerCase().includes(searchQuery.toLowerCase()));
+      const matchesFilter =
+        filterType === 'all' ||
+        (filterType === 'public' && survey.is_public) ||
+        (filterType === 'private' && !survey.is_public);
+      return matchesSearch && matchesFilter;
+    });
+  }, [surveys, searchQuery, filterType]);
 
-  // Memoize statistics calculations
-  const stats = useMemo(() => ({
-    totalResponses: surveys.reduce((sum, survey) => sum + survey.response_count, 0),
-    activeSurveys: surveys.filter(s => s.is_active).length,
-    publicSurveys: surveys.filter(s => s.is_public).length,
-  }), [surveys]);
-
-  if (activeTab !== 'overview') {
-    return <Analytics />;
-  }
+  const stats = useMemo(() => {
+    const totalSurveys = surveys.length;
+    const totalResponses = surveys.reduce((acc, curr) => acc + (curr.response_count || 0), 0);
+    const publicSurveys = surveys.filter((s) => s.is_public).length;
+    return { totalSurveys, totalResponses, publicSurveys };
+  }, [surveys]);
 
   return (
-    <div className="dashboard">
-      <div className="container">
-        <div className="dashboard-header">
-          <div className="header-content">
-            <h1>Dashboard</h1>
-            <p>Welcome back, {user?.firstName || user?.email}!</p>
-          </div>
-          <div className="header-actions">
-            <div className="dashboard-tabs">
-              <button 
-                className={`tab-btn ${activeTab === 'overview' ? 'active' : ''}`}
-                onClick={() => setActiveTab('overview')}
-              >
-                <FiBarChart2 /> Overview
-              </button>
-              <button 
-                className={`tab-btn ${activeTab !== 'overview' ? 'active' : ''}`}
-                onClick={() => setActiveTab('analytics')}
-              >
-                <FiTrendingUp /> Analytics
-              </button>
-            </div>
-            <Link to="/create" className="btn btn-primary">
-              <FiPlus /> Create New Survey
-            </Link>
-          </div>
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 w-full animate-fade-in">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-6 gap-4 border-b border-zinc-200 dark:border-zinc-800">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-zinc-900 dark:text-white tracking-tight">
+            Surveys & Studies
+          </h1>
+          <p className="text-xs text-zinc-500 mt-1">
+            Manage your studies, track responses, and spend reciprocal boost points.
+          </p>
+        </div>
+        <Link to="/create" className="btn-primary">
+          <Plus className="w-4 h-4 mr-1.5" />
+          <span>New Survey</span>
+        </Link>
+      </div>
+
+      {/* Tabular Stats Strip */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 my-6">
+        <div className="p-4 rounded border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900">
+          <p className="text-xs font-mono text-zinc-400">Total Studies</p>
+          <p className="text-2xl font-bold font-mono text-zinc-900 dark:text-white mt-1">
+            {stats.totalSurveys}
+          </p>
         </div>
 
-        {error && <div className="error">{error}</div>}
-
-        {/* Points Balance */}
-        <PointsBalance />
-
-        {/* Statistics */}
-        <div className="stats-grid">
-          <motion.div 
-            className="stat-card"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.3, delay: 0 }}
-          >
-            <div className="stat-icon"><FiBarChart2 /></div>
-            <div className="stat-number">{surveys.length}</div>
-            <div className="stat-label">Total Surveys</div>
-          </motion.div>
-          <motion.div 
-            className="stat-card"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.3, delay: 0.1 }}
-          >
-            <div className="stat-icon"><FiUsers /></div>
-            <div className="stat-number">{stats.totalResponses}</div>
-            <div className="stat-label">Total Responses</div>
-          </motion.div>
-          <motion.div 
-            className="stat-card"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.3, delay: 0.2 }}
-          >
-            <div className="stat-icon"><FiCheckCircle /></div>
-            <div className="stat-number">{stats.activeSurveys}</div>
-            <div className="stat-label">Active Surveys</div>
-          </motion.div>
-          <motion.div 
-            className="stat-card"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.3, delay: 0.3 }}
-          >
-            <div className="stat-icon"><FiGlobe /></div>
-            <div className="stat-number">{stats.publicSurveys}</div>
-            <div className="stat-label">Public Surveys</div>
-          </motion.div>
+        <div className="p-4 rounded border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900">
+          <p className="text-xs font-mono text-zinc-400">Responses Collected</p>
+          <p className="text-2xl font-bold font-mono text-zinc-900 dark:text-white mt-1">
+            {stats.totalResponses}
+          </p>
         </div>
 
-        {/* Attention Panel */}
-        {!loading && surveys.length > 0 && (
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.3, delay: 0.4 }}
-          >
-            <AttentionPanel />
-          </motion.div>
-        )}
+        <div className="p-4 rounded border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900">
+          <p className="text-xs font-mono text-zinc-400">Public Directory</p>
+          <p className="text-2xl font-bold font-mono text-zinc-900 dark:text-white mt-1">
+            {stats.publicSurveys}
+          </p>
+        </div>
 
-
-
-        {/* Surveys List */}
-        <div className="surveys-section">
-          <div className="surveys-header">
-            <h2><FiBarChart2 /> Your Surveys</h2>
-            <div className="search-container">
-              <FiSearch className="search-icon" />
-              <input
-                type="text"
-                placeholder="Search surveys by title..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="search-input"
-              />
-              {searchQuery && (
-                <button
-                  onClick={() => setSearchQuery('')}
-                  className="clear-search"
-                  title="Clear search"
-                >
-                  <FiX />
-                </button>
-              )}
-            </div>
-          </div>
-          {loading ? (
-            <div className="loading">
-              <div className="spinner"></div>
-            </div>
-          ) : surveys.length === 0 ? (
-            <motion.div 
-              className="empty-state"
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.4 }}
-            >
-              <div className="empty-icon"><FiBarChart2 /></div>
-              <h3>No Surveys Yet</h3>
-              <p>Create your first survey to start collecting responses!</p>
-              <Link to="/create" className="btn btn-primary">
-                <FiPlus /> Create Your First Survey
-              </Link>
-            </motion.div>
-          ) : (
-            <>
-              {searchQuery && (
-                <div className="search-results-info">
-                  Found {filteredSurveys.length} survey{filteredSurveys.length !== 1 ? 's' : ''} matching "{searchQuery}"
-                </div>
-              )}
-              <div className="surveys-list">
-                {(searchQuery ? filteredSurveys : surveys).map((survey) => (
-                <div key={survey.id} className="survey-item">
-                  <div className="survey-info">
-                    <div className="survey-header">
-                      <h3 className="survey-title">{survey.title}</h3>
-                      <div className="survey-badges">
-                        {survey.is_public && (
-                          <span className="badge badge-public">Public</span>
-                        )}
-                        {!survey.is_active && (
-                          <span className="badge badge-inactive">Inactive</span>
-                        )}
-                        {survey.original_survey_id && (
-                          <span className="badge badge-imported">Imported</span>
-                        )}
-                      </div>
-                    </div>
-                    {survey.description && (
-                      <p className="survey-description">{survey.description}</p>
-                    )}
-                    {survey.tags && survey.tags.length > 0 && (
-                      <div className="survey-tags">
-                        {survey.tags.map((tag: string, idx: number) => (
-                          <span key={idx} className="survey-tag">{tag}</span>
-                        ))}
-                      </div>
-                    )}
-                    <div className="survey-meta">
-                      <span className="meta-item">
-                        <FiBarChart2 /> {survey.response_count} responses
-                      </span>
-                      <span className="meta-item">
-                        <FiCalendar /> {new Date(survey.created_at).toLocaleDateString()}
-                      </span>
-                      <span className="meta-item">
-                        <FiHelpCircle /> {survey.questions.length} questions
-                      </span>
-                    </div>
-                  </div>
-                  <div className="survey-actions">
-                    <div className="analytics-dropdown">
-                      <Link
-                        to={`/comprehensive-analytics/${survey.id}`}
-                        className="btn btn-primary btn-sm"
-                        title="View comprehensive analytics dashboard"
-                      >
-                        <FiBarChart2 /> Analytics
-                      </Link>
-                      <div className="analytics-dropdown-menu">
-                        <Link to={`/analytics-selector/${survey.id}`} className="dropdown-item featured">
-                          <FiTarget /> Choose Analytics Experience
-                        </Link>
-                        <div className="dropdown-divider"></div>
-                        <Link to={`/basic-analytics/${survey.id}`} className="dropdown-item">
-                          <FiBarChart2 /> Basic Analytics
-                        </Link>
-                        <Link to={`/enhanced-analytics/${survey.id}`} className="dropdown-item">
-                          <FiTrendingUp /> Enhanced Analytics
-                        </Link>
-                        <Link to={`/advanced-analytics/${survey.id}`} className="dropdown-item">
-                          <FiTarget /> Advanced Dashboard
-                        </Link>
-                        <Link to={`/comprehensive-analytics/${survey.id}`} className="dropdown-item">
-                          <FiZap /> Comprehensive Dashboard
-                        </Link>
-                        <Link to={`/attention-analytics/${survey.id}`} className="dropdown-item">
-                          <FiActivity /> Attention Analytics
-                        </Link>
-                      </div>
-                    </div>
-                    <button
-                      onClick={() => handleToggleVisibility(survey.id, survey.is_public, survey.title)}
-                      className={`btn btn-sm ${survey.is_public ? 'btn-warning' : 'btn-success'}`}
-                      title={survey.is_public ? 'Make survey private' : 'Make survey public'}
-                    >
-                      {survey.is_public ? <><FiLock /> Make Private</> : <><FiGlobe /> Make Public</>}
-                    </button>
-                    {survey.is_public ? (
-                      <button
-                        onClick={() => handleCopyUrl(survey.slug)}
-                        className="btn btn-outline btn-sm"
-                        title="Copy survey URL"
-                      >
-                        {copiedUrl === `${window.location.origin}/#/survey/${survey.slug}` ? <><FiCheckCircle /> Copied!</> : <><FiCopy /> Copy Link</>}
-                      </button>
-                    ) : (
-                      <button
-                        onClick={() => setShowInvitationManager({ surveyId: survey.id, surveyTitle: survey.title })}
-                        className="btn btn-outline btn-sm"
-                        title="Manage invitation links"
-                      >
-                        <FiLink /> Invitations
-                      </button>
-                    )}
-                    <button
-                      onClick={() => setShowBoostDialog({ surveyId: survey.id })}
-                      className="btn btn-outline btn-sm"
-                      title="Boost this survey"
-                    >
-                      <FiZap /> Boost
-                    </button>
-                    <Link
-                      to={`/survey/${survey.slug}`}
-                      className="btn btn-outline btn-sm"
-                      target="_blank"
-                    >
-                      <FiEye /> Preview
-                    </Link>
-                    <button
-                      onClick={() => handleDeleteSurvey(survey.id, survey.title)}
-                      className="btn btn-danger btn-sm"
-                      title="Delete survey"
-                    >
-                      <FiTrash2 /> Delete
-                    </button>
-                  </div>
-                </div>
-                ))}
-              </div>
-              {searchQuery && filteredSurveys.length === 0 && (
-                <motion.div 
-                  className="no-search-results"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  transition={{ duration: 0.3 }}
-                >
-                  <div className="empty-icon"><FiSearch /></div>
-                  <h3>No surveys found</h3>
-                  <p>No surveys match your search for "{searchQuery}"</p>
-                  <button
-                    onClick={() => setSearchQuery('')}
-                    className="btn btn-outline"
-                  >
-                    Clear search
-                  </button>
-                </motion.div>
-              )}
-            </>
-          )}
+        <div className="p-4 rounded border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 flex flex-col justify-between">
+          <p className="text-xs font-mono text-zinc-400">Points & Boosts</p>
+          <Link to="/points" className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:underline">
+            Manage Balance →
+          </Link>
         </div>
       </div>
 
-      {/* Invitation Manager Modal */}
-      {showInvitationManager && (
-        <div 
-          className="modal-overlay"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) {
-              setShowInvitationManager(null);
-            }
-          }}
-        >
-          <div className="modal-content">
-            <InvitationManager
-              surveyId={showInvitationManager.surveyId}
-              surveyTitle={showInvitationManager.surveyTitle}
-              onClose={() => setShowInvitationManager(null)}
+      {/* Reciprocal Balance Card */}
+      <div className="mb-6">
+        <PointsBalance />
+      </div>
+
+      {/* Search & Filter Toolbar */}
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 mb-6">
+        <div className="relative w-full sm:w-72">
+          <Search className="absolute left-3 top-2.5 w-4 h-4 text-zinc-400" />
+          <input
+            type="text"
+            placeholder="Search by title..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="w-full pl-9 pr-3 py-1.5 rounded text-xs border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-emerald-600"
+          />
+        </div>
+
+        <div className="flex items-center gap-1 border border-zinc-200 dark:border-zinc-800 rounded p-0.5 bg-zinc-50 dark:bg-zinc-900 text-xs">
+          {(['all', 'public', 'private'] as const).map((tab) => (
+            <button
+              key={tab}
+              onClick={() => setFilterType(tab)}
+              className={`px-3 py-1 rounded capitalize transition-colors ${
+                filterType === tab
+                  ? 'bg-white dark:bg-zinc-800 text-zinc-900 dark:text-white font-medium shadow-sm'
+                  : 'text-zinc-500 hover:text-zinc-900 dark:hover:text-white'
+              }`}
+            >
+              {tab}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Studies List (Clean editorial hairline list instead of puffy cards) */}
+      {loading ? (
+        <div className="space-y-2">
+          {[1, 2, 3].map((i) => (
+            <div
+              key={i}
+              className="p-5 clean-panel animate-pulse h-20"
             />
-          </div>
+          ))}
+        </div>
+      ) : filteredSurveys.length === 0 ? (
+        <div className="p-12 text-center clean-panel">
+          <p className="text-sm font-semibold text-zinc-800 dark:text-zinc-200">
+            {searchQuery ? 'No surveys matched your query' : 'No surveys created yet'}
+          </p>
+          <p className="text-xs text-zinc-500 mt-1">
+            {searchQuery ? 'Try clearing filters' : 'Launch a survey to gather community responses'}
+          </p>
+          {!searchQuery && (
+            <Link to="/create" className="btn-primary mt-4">
+              Create First Survey
+            </Link>
+          )}
+        </div>
+      ) : (
+        <div className="clean-panel divide-y divide-zinc-100 dark:divide-zinc-800/80">
+          {filteredSurveys.map((survey) => (
+            <div
+              key={survey.id}
+              className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-zinc-50/50 dark:hover:bg-zinc-800/20 transition-colors"
+            >
+              <div className="max-w-xl">
+                <div className="flex items-center gap-2 mb-1.5">
+                  <span
+                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono font-medium ${
+                      survey.is_public
+                        ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800'
+                        : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400'
+                    }`}
+                  >
+                    {survey.is_public ? <Globe className="w-3 h-3" /> : <Lock className="w-3 h-3" />}
+                    <span>{survey.is_public ? 'PUBLIC' : 'PRIVATE'}</span>
+                  </span>
+
+                  <span className="text-[11px] font-mono text-zinc-400">
+                    {new Date(survey.created_at || survey.createdAt).toLocaleDateString()}
+                  </span>
+                </div>
+
+                <h3 className="text-base font-semibold text-zinc-900 dark:text-white">
+                  {survey.title}
+                </h3>
+                <p className="text-xs text-zinc-500 line-clamp-1 mt-0.5">
+                  {survey.description || 'No description provided.'}
+                </p>
+
+                <div className="flex items-center gap-4 mt-2 text-xs font-mono text-zinc-500">
+                  <span>{survey.response_count || 0} responses</span>
+                  <span>•</span>
+                  <span>{survey.questions?.length || 0} questions</span>
+                </div>
+              </div>
+
+              {/* Action buttons */}
+              <div className="flex items-center gap-2 shrink-0">
+                <Link
+                  to={`/survey-analytics/${survey.id}`}
+                  className="btn-secondary !px-3 !py-1.5 !text-xs"
+                >
+                  <BarChart2 className="w-3.5 h-3.5 mr-1 text-emerald-600" />
+                  <span>Analytics</span>
+                </Link>
+
+                <button
+                  onClick={() => setSelectedBoostSurvey({ id: survey.id })}
+                  className="btn-secondary !px-3 !py-1.5 !text-xs"
+                >
+                  <Zap className="w-3.5 h-3.5 mr-1 text-amber-500 fill-current" />
+                  <span>Boost</span>
+                </button>
+
+                <button
+                  onClick={() => handleCopyUrl(survey.slug, survey.id)}
+                  className="p-1.5 rounded border border-zinc-200 dark:border-zinc-800 text-zinc-500 hover:text-zinc-900 dark:hover:text-white"
+                  title="Copy share link"
+                >
+                  {copiedId === survey.id ? (
+                    <Check className="w-3.5 h-3.5 text-emerald-600" />
+                  ) : (
+                    <Share2 className="w-3.5 h-3.5" />
+                  )}
+                </button>
+
+                <Link
+                  to={`/survey/${survey.slug}`}
+                  target="_blank"
+                  className="p-1.5 rounded border border-zinc-200 dark:border-zinc-800 text-zinc-500 hover:text-zinc-900 dark:hover:text-white"
+                  title="Preview"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </Link>
+
+                <button
+                  onClick={() => handleDelete(survey.id, survey.title)}
+                  className="p-1.5 rounded border border-zinc-200 dark:border-zinc-800 text-zinc-400 hover:text-rose-600"
+                  title="Delete"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+          ))}
         </div>
       )}
 
-      {/* Boost Survey Dialog */}
-      {showBoostDialog && (
+      {selectedBoostSurvey && (
         <BoostSurveyDialog
-          surveyId={showBoostDialog.surveyId}
-          currentBoost={showBoostDialog.currentBoost}
-          onClose={() => setShowBoostDialog(null)}
+          surveyId={selectedBoostSurvey.id}
+          onClose={() => setSelectedBoostSurvey(null)}
           onSuccess={() => {
+            toast.success('Survey boost updated');
             fetchSurveys();
-            setShowBoostDialog(null);
           }}
         />
       )}

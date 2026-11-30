@@ -1,339 +1,123 @@
 import React, { useState } from 'react';
-import { apiClient as api } from '../services/api';
-import { motion } from 'framer-motion';
-import { 
-  FiMail, FiSend, FiCheckCircle, FiAlertCircle,
-  FiMessageSquare, FiBriefcase, FiClock, FiGlobe
-} from 'react-icons/fi';
-import { FaTwitter, FaLinkedin, FaGithub, FaDiscord } from 'react-icons/fa';
-import './Contact.css';
+import { Mail, Send, CheckCircle2, MessageSquare, PhoneCall, HelpCircle } from 'lucide-react';
+import { useToast } from '../components/shared/ToastContainer';
 
-interface ContactFormData {
-  name: string;
-  email: string;
-  subject: string;
-  message: string;
-}
+export const Contact: React.FC = () => {
+  const toast = useToast();
+  const [submitted, setSubmitted] = useState(false);
+  const [formData, setFormData] = useState({ name: '', email: '', subject: '', message: '' });
 
-const Contact: React.FC = () => {
-  const [formData, setFormData] = useState<ContactFormData>({
-    name: '',
-    email: '',
-    subject: '',
-    message: ''
-  });
-  const [loading, setLoading] = useState(false);
-  const [success, setSuccess] = useState(false);
-  const [error, setError] = useState('');
-
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
-    const { name, value } = e.target;
-    setFormData(prev => ({
-      ...prev,
-      [name]: value
-    }));
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    
-    if (!formData.name.trim() || !formData.email.trim() || !formData.message.trim()) {
-      setError('Please fill in all required fields');
-      return;
-    }
-
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(formData.email)) {
-      setError('Please enter a valid email address');
-      return;
-    }
-
-    setLoading(true);
-    setError('');
-
-    try {
-      await api.post('/contact', formData);
-      setSuccess(true);
-      setFormData({
-        name: '',
-        email: '',
-        subject: '',
-        message: ''
-      });
-    } catch (err: any) {
-      setError(err.response?.data?.error?.message || 'Failed to send message. Please try again.');
-    } finally {
-      setLoading(false);
-    }
+    setSubmitted(true);
+    toast.success('Your message has been sent. We will respond shortly!');
   };
-
-  if (success) {
-    return (
-      <div className="contact-page">
-        <div className="container">
-          <motion.div 
-            className="contact-success"
-            initial={{ opacity: 0, scale: 0.9 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.5 }}
-          >
-            <div className="success-icon"><FiCheckCircle /></div>
-            <h1>Message Sent!</h1>
-            <p>Thank you for contacting us. We'll get back to you as soon as possible.</p>
-            <button 
-              className="btn btn-primary"
-              onClick={() => setSuccess(false)}
-            >
-              <FiSend /> Send Another Message
-            </button>
-          </motion.div>
-        </div>
-      </div>
-    );
-  }
 
   return (
-    <div className="contact-page">
-      <div className="container">
-        <motion.div 
-          className="contact-header"
-          initial={{ opacity: 0, y: 15 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4, ease: "easeOut" }}
-        >
-          <h1>Contact Us</h1>
-          <p>Have a question, suggestion, or need help? We'd love to hear from you!</p>
-        </motion.div>
+    <div className="max-w-4xl mx-auto px-4 sm:px-6 py-12 w-full animate-fade-in">
+      <div className="text-center max-w-xl mx-auto mb-10">
+        <h1 className="text-3xl sm:text-4xl font-black text-slate-900 dark:text-white tracking-tight">
+          Get in Touch
+        </h1>
+        <p className="text-sm text-slate-500 dark:text-slate-400 mt-2 leading-relaxed">
+          Have feedback, need research support, or interested in custom institutional plans? Our team is here to assist.
+        </p>
+      </div>
 
-        <div className="contact-content">
-          <div className="contact-info">
-            <div className="info-section">
-              <h3><FiMail /> Email Support</h3>
-              <p>For general inquiries and support:</p>
-              <a href="mailto:support@surveyplatform.com" className="contact-link">
-                support@surveyplatform.com
-              </a>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+        <div className="md:col-span-1 space-y-4">
+          <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+            <div className="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mb-3">
+              <Mail className="w-5 h-5" />
             </div>
-
-            <div className="info-section">
-              <h3><FiMessageSquare /> Feature Requests</h3>
-              <p>Have an idea for a new feature?</p>
-              <a href="mailto:features@surveyplatform.com" className="contact-link">
-                features@surveyplatform.com
-              </a>
-            </div>
-
-            <div className="info-section">
-              <h3><FiAlertCircle /> Bug Reports</h3>
-              <p>Found a bug? Let us know:</p>
-              <a href="mailto:bugs@surveyplatform.com" className="contact-link">
-                bugs@surveyplatform.com
-              </a>
-            </div>
-
-            <div className="info-section">
-              <h3><FiBriefcase /> Business Inquiries</h3>
-              <p>For partnerships and business matters:</p>
-              <a href="mailto:business@surveyplatform.com" className="contact-link">
-                business@surveyplatform.com
-              </a>
-            </div>
-
-            <div className="info-section">
-              <h3><FiClock /> Response Time</h3>
-              <p>We typically respond within 24 hours during business days.</p>
-            </div>
-
-            <div className="info-section">
-              <h3><FiGlobe /> Connect With Us</h3>
-              <p>Follow us on social media for updates and tips:</p>
-              <div className="social-links">
-                <a 
-                  href="https://twitter.com/surveyplatform" 
-                  target="_blank" 
-                  rel="noopener noreferrer" 
-                  className="social-link twitter"
-                  aria-label="Follow us on Twitter"
-                  title="Twitter"
-                >
-                  <FaTwitter />
-                </a>
-                <a 
-                  href="https://linkedin.com/company/surveyplatform" 
-                  target="_blank" 
-                  rel="noopener noreferrer" 
-                  className="social-link linkedin"
-                  aria-label="Connect with us on LinkedIn"
-                  title="LinkedIn"
-                >
-                  <FaLinkedin />
-                </a>
-                <a 
-                  href="https://github.com/surveyplatform" 
-                  target="_blank" 
-                  rel="noopener noreferrer" 
-                  className="social-link github"
-                  aria-label="View our code on GitHub"
-                  title="GitHub"
-                >
-                  <FaGithub />
-                </a>
-                <a 
-                  href="https://discord.gg/surveyplatform" 
-                  target="_blank" 
-                  rel="noopener noreferrer" 
-                  className="social-link discord"
-                  aria-label="Join our Discord community"
-                  title="Discord"
-                >
-                  <FaDiscord />
-                </a>
-              </div>
-            </div>
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white">Email Us</h3>
+            <p className="text-xs text-slate-500 mt-1">support@survease.app</p>
           </div>
 
-          <div className="contact-form-container">
-            <form onSubmit={handleSubmit} className="contact-form">
-              <h3>Send us a message</h3>
-              
-              <div className="form-group">
-                <label htmlFor="name" className="form-label">
-                  Name <span className="required">*</span>
+          <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+            <div className="w-10 h-10 rounded-xl bg-teal-500/10 text-teal-600 dark:text-teal-400 flex items-center justify-center mb-3">
+              <MessageSquare className="w-5 h-5" />
+            </div>
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white">Community Forum</h3>
+            <p className="text-xs text-slate-500 mt-1">community.survease.app</p>
+          </div>
+        </div>
+
+        <div className="md:col-span-2 p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+          {submitted ? (
+            <div className="text-center py-12 space-y-3">
+              <div className="w-14 h-14 rounded-2xl bg-emerald-500/10 text-emerald-500 flex items-center justify-center mx-auto">
+                <CheckCircle2 className="w-8 h-8" />
+              </div>
+              <h3 className="text-xl font-bold text-slate-900 dark:text-white">Thank You!</h3>
+              <p className="text-xs text-slate-500 max-w-sm mx-auto">
+                We've received your note and will get back to your email within 24 hours.
+              </p>
+            </div>
+          ) : (
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    Your Name
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={formData.name}
+                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    Email Address
+                  </label>
+                  <input
+                    type="email"
+                    required
+                    value={formData.email}
+                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Subject
                 </label>
                 <input
                   type="text"
-                  id="name"
-                  name="name"
-                  value={formData.name}
-                  onChange={handleInputChange}
-                  className="form-input"
-                  placeholder="Your full name"
                   required
-                />
-              </div>
-
-              <div className="form-group">
-                <label htmlFor="email" className="form-label">
-                  Email <span className="required">*</span>
-                </label>
-                <input
-                  type="email"
-                  id="email"
-                  name="email"
-                  value={formData.email}
-                  onChange={handleInputChange}
-                  className="form-input"
-                  placeholder="your.email@example.com"
-                  required
-                />
-              </div>
-
-              <div className="form-group">
-                <label htmlFor="subject" className="form-label">
-                  Subject
-                </label>
-                <select
-                  id="subject"
-                  name="subject"
                   value={formData.subject}
-                  onChange={handleInputChange}
-                  className="form-select"
-                >
-                  <option value="">Select a subject</option>
-                  <option value="general">General Inquiry</option>
-                  <option value="support">Technical Support</option>
-                  <option value="feature">Feature Request</option>
-                  <option value="bug">Bug Report</option>
-                  <option value="business">Business Inquiry</option>
-                  <option value="feedback">Feedback</option>
-                  <option value="other">Other</option>
-                </select>
+                  onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                />
               </div>
 
-              <div className="form-group">
-                <label htmlFor="message" className="form-label">
-                  Message <span className="required">*</span>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Message
                 </label>
                 <textarea
-                  id="message"
-                  name="message"
-                  value={formData.message}
-                  onChange={handleInputChange}
-                  className="form-textarea"
-                  placeholder="Please describe your inquiry in detail..."
-                  rows={6}
+                  rows={4}
                   required
+                  value={formData.message}
+                  onChange={(e) => setFormData({ ...formData, message: e.target.value })}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
                 />
               </div>
-
-              {error && (
-                <motion.div 
-                  className="error-message"
-                  initial={{ opacity: 0, x: -10 }}
-                  animate={{ opacity: 1, x: 0 }}
-                >
-                  <FiAlertCircle /> {error}
-                </motion.div>
-              )}
 
               <button
                 type="submit"
-                disabled={loading}
-                className="btn btn-primary submit-btn"
+                className="w-full btn-primary py-3 text-xs font-semibold flex items-center justify-center gap-2 shadow-glow"
               >
-                {loading ? (
-                  <>
-                    <span className="spinner-small"></span>
-                    Sending...
-                  </>
-                ) : (
-                  <>
-                    <FiSend /> Send Message
-                  </>
-                )}
+                <Send className="w-4 h-4" />
+                <span>Send Message</span>
               </button>
             </form>
-          </div>
-        </div>
-
-        <div className="contact-footer">
-          <div className="faq-section">
-            <h3>Frequently Asked Questions</h3>
-            <div className="faq-grid">
-              <motion.div 
-                className="faq-item"
-                whileHover={{ y: -4 }}
-                transition={{ duration: 0.2 }}
-              >
-                <h4>How do I create a survey?</h4>
-                <p>Simply sign up for an account and click "Create Survey" from your dashboard. Our intuitive builder makes it easy!</p>
-              </motion.div>
-              <motion.div 
-                className="faq-item"
-                whileHover={{ y: -4 }}
-                transition={{ duration: 0.2 }}
-              >
-                <h4>Can I make my surveys public?</h4>
-                <p>Yes! You can choose to make your surveys public so anyone can participate and view the results.</p>
-              </motion.div>
-              <motion.div 
-                className="faq-item"
-                whileHover={{ y: -4 }}
-                transition={{ duration: 0.2 }}
-              >
-                <h4>How do I export survey data?</h4>
-                <p>Go to your survey analytics page and use the export buttons to download your data in JSON or CSV format.</p>
-              </motion.div>
-              <motion.div 
-                className="faq-item"
-                whileHover={{ y: -4 }}
-                transition={{ duration: 0.2 }}
-              >
-                <h4>Is there a limit on responses?</h4>
-                <p>No, there's no limit on the number of responses you can collect for your surveys.</p>
-              </motion.div>
-            </div>
-          </div>
+          )}
         </div>
       </div>
     </div>

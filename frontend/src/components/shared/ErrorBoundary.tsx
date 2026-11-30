@@ -1,68 +1,56 @@
 import { Component, ErrorInfo, ReactNode } from 'react';
-import { logError } from '../../utils/errorHandler';
+import { AlertOctagon, RotateCcw, Home } from 'lucide-react';
 
 interface Props {
   children: ReactNode;
-  fallback?: (error: Error, resetError: () => void) => ReactNode;
 }
 
 interface State {
   hasError: boolean;
-  error: Error | null;
+  error?: Error;
 }
 
-/**
- * Error Boundary component to catch React errors
- */
-class ErrorBoundary extends Component<Props, State> {
-  constructor(props: Props) {
-    super(props);
-    this.state = {
-      hasError: false,
-      error: null
-    };
-  }
-
-  static getDerivedStateFromError(error: Error): State {
-    return {
-      hasError: true,
-      error
-    };
-  }
-
-  componentDidCatch(error: Error, errorInfo: ErrorInfo): void {
-    // Log error to console or error tracking service
-    logError(error, {
-      componentStack: errorInfo.componentStack
-    });
-  }
-
-  resetError = (): void => {
-    this.setState({
-      hasError: false,
-      error: null
-    });
+export class ErrorBoundary extends Component<Props, State> {
+  public state: State = {
+    hasError: false,
   };
 
-  render(): ReactNode {
-    if (this.state.hasError && this.state.error) {
-      // Custom fallback
-      if (this.props.fallback) {
-        return this.props.fallback(this.state.error, this.resetError);
-      }
+  public static getDerivedStateFromError(error: Error): State {
+    return { hasError: true, error };
+  }
 
-      // Default fallback
+  public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
+    console.error('Uncaught error in component tree:', error, errorInfo);
+  }
+
+  public render() {
+    if (this.state.hasError) {
       return (
-        <div className="error-boundary">
-          <div className="error-boundary-content">
-            <div className="error-icon">⚠️</div>
-            <h2>Something went wrong</h2>
-            <p className="error-message">
-              {this.state.error.message || 'An unexpected error occurred'}
+        <div className="min-h-[70vh] flex items-center justify-center p-6">
+          <div className="max-w-md w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-8 text-center shadow-2xl">
+            <div className="w-16 h-16 rounded-2xl bg-rose-500/10 text-rose-500 flex items-center justify-center mx-auto mb-5">
+              <AlertOctagon className="w-8 h-8" />
+            </div>
+            <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-2">Something went wrong</h2>
+            <p className="text-slate-600 dark:text-slate-400 text-sm mb-6 leading-relaxed">
+              An unexpected error occurred while rendering this page. You can try refreshing or navigate back to safety.
             </p>
-            <button onClick={this.resetError} className="btn btn-primary">
-              Try Again
-            </button>
+            <div className="flex gap-3 justify-center">
+              <button
+                onClick={() => window.location.reload()}
+                className="btn-primary px-4 py-2 text-sm flex items-center gap-2"
+              >
+                <RotateCcw className="w-4 h-4" />
+                Reload Page
+              </button>
+              <a
+                href="/"
+                className="btn-secondary px-4 py-2 text-sm flex items-center gap-2"
+              >
+                <Home className="w-4 h-4" />
+                Home
+              </a>
+            </div>
           </div>
         </div>
       );

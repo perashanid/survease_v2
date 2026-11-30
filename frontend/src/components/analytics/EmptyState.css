@@ -1,58 +1,66 @@
+/* Empty State — Sleek Modern Tech */
+
 .empty-state {
-  background: var(--color-surface) !important;
-  border-radius: 8px;
-  padding: 60px 20px;
+  background: var(--color-surface);
+  border-radius: 14px;
+  padding: 64px 24px;
   text-align: center;
   box-shadow: 0 1px 3px var(--color-shadow-light);
   border: 1px solid var(--color-border);
 }
 
 .empty-state-icon {
-  font-size: 64px;
-  margin-bottom: 16px;
-  opacity: 0.5;
+  font-size: 52px;
+  margin-bottom: 20px;
   color: var(--color-text-muted);
   display: flex;
   align-items: center;
   justify-content: center;
+  opacity: 0.6;
 }
 
 .empty-state-icon svg {
-  width: 64px;
-  height: 64px;
+  width: 52px;
+  height: 52px;
 }
 
 .empty-state-title {
-  font-size: 20px;
-  font-weight: 600;
-  color: var(--color-text-primary) !important;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--color-text-primary);
   margin-bottom: 8px;
+  letter-spacing: -0.02em;
 }
 
 .empty-state-message {
-  font-size: 14px;
-  color: var(--color-text-primary) !important;
+  font-size: 0.9375rem;
+  color: var(--color-text-secondary);
   margin-bottom: 24px;
-  max-width: 400px;
+  max-width: 440px;
   margin-left: auto;
   margin-right: auto;
-  line-height: 1.5;
-  opacity: 0.9;
+  line-height: 1.6;
 }
 
 .empty-state-action {
-  padding: 10px 20px;
-  background: var(--gradient-primary);
-  color: white;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 22px;
+  background: var(--color-primary);
+  color: #ffffff;
   border: none;
-  border-radius: 6px;
-  font-size: 14px;
-  font-weight: 500;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 1px 3px var(--color-shadow-light);
 }
 
 .empty-state-action:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(74, 222, 128, 0.3);
+  background: var(--color-primary-dark);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 14px var(--color-shadow);
 }

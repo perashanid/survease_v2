@@ -1,84 +1,31 @@
-import React, { useEffect } from 'react';
-import { Link, useLocation } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import { FiHome, FiList, FiAlertCircle } from 'react-icons/fi';
-import './NotFound.css';
+import React from 'react';
+import { Link } from 'react-router-dom';
+import { Home, Compass } from 'lucide-react';
 
-const NotFound: React.FC = () => {
-  const location = useLocation();
-
-  useEffect(() => {
-    // Scroll to top immediately
-    window.scrollTo({ top: 0, behavior: 'instant' });
-    
-    // Create a unique key for this specific 404 path
-    const reloadKey = `404-reloaded-${location.pathname}`;
-    const hasReloaded = sessionStorage.getItem(reloadKey);
-    
-    if (!hasReloaded) {
-      // Mark as reloaded and reload the page
-      sessionStorage.setItem(reloadKey, 'true');
-      
-      // Clear the flag after a short delay to allow reload
-      setTimeout(() => {
-        window.location.reload();
-      }, 100);
-    }
-  }, [location.pathname]);
-
+export const NotFound: React.FC = () => {
   return (
-    <div className="not-found">
-      <div className="container">
-        <motion.div 
-          className="not-found-content"
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-        >
-          <motion.div 
-            className="not-found-icon"
-            initial={{ scale: 0.8, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={{ duration: 0.5, delay: 0.2 }}
-          >
-            <FiAlertCircle />
-          </motion.div>
-          <motion.div
-            className="not-found-number"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.5, delay: 0.3 }}
-          >
-            404
-          </motion.div>
-          <motion.h1
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.4 }}
-          >
-            Page Not Found
-          </motion.h1>
-          <motion.p
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.5 }}
-          >
-            The page you're looking for doesn't exist or has been moved.
-          </motion.p>
-          <motion.div 
-            className="not-found-actions"
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.6 }}
-          >
-            <Link to="/" className="btn btn-primary">
-              <FiHome /> Go Home
-            </Link>
-            <Link to="/surveys" className="btn btn-outline">
-              <FiList /> Browse Surveys
-            </Link>
-          </motion.div>
-        </motion.div>
+    <div className="min-h-[70vh] flex items-center justify-center px-4 py-12 text-center animate-fade-in">
+      <div className="max-w-md w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-8 shadow-2xl">
+        <span className="text-6xl font-black bg-gradient-to-r from-emerald-500 to-teal-400 bg-clip-text text-transparent">
+          404
+        </span>
+        <h2 className="text-2xl font-bold text-slate-900 dark:text-white mt-2 mb-2">
+          Page Not Found
+        </h2>
+        <p className="text-xs text-slate-500 dark:text-slate-400 mb-6 leading-relaxed">
+          The survey or page you are searching for might have moved, been made private, or no longer exists.
+        </p>
+
+        <div className="flex gap-3 justify-center">
+          <Link to="/" className="btn-primary px-4 py-2 text-xs font-semibold flex items-center gap-1.5">
+            <Home className="w-3.5 h-3.5" />
+            <span>Return Home</span>
+          </Link>
+          <Link to="/surveys" className="btn-secondary px-4 py-2 text-xs font-semibold flex items-center gap-1.5">
+            <Compass className="w-3.5 h-3.5" />
+            <span>Explore Surveys</span>
+          </Link>
+        </div>
       </div>
     </div>
   );

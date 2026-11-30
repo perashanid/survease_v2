@@ -1,18 +1,29 @@
+/* Confidence Badge — Sleek Modern Tech */
+
 .confidence-badge {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 12px;
-  border-radius: 20px;
-  color: white;
-  font-size: 12px;
+  padding: 4px 12px;
+  border-radius: 9999px;
+  color: #ffffff;
+  font-size: 0.75rem;
   font-weight: 600;
+  letter-spacing: 0.02em;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  line-height: 1.4;
+  vertical-align: middle;
 }
 
 .confidence-level {
   text-transform: uppercase;
+  font-size: 0.6875rem;
+  letter-spacing: 0.05em;
+  opacity: 0.95;
 }
 
 .confidence-value {
   font-weight: 700;
+  padding-left: 4px;
+  border-left: 1px solid rgba(255, 255, 255, 0.3);
 }

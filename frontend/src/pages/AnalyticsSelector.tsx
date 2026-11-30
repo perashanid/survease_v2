@@ -1,215 +1,126 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useParams } from 'react-router-dom';
-
 import { SurveyService as surveyService } from '../services/surveyService';
-import { motion } from 'framer-motion';
-import { 
-  FiBarChart2, FiTrendingUp, FiActivity, FiZap, 
-  FiTarget, FiEye, FiArrowRight, FiStar
-} from 'react-icons/fi';
-import './AnalyticsSelector.css';
+import {
+  BarChart2,
+  TrendingUp,
+  Activity,
+  Layers,
+  ArrowRight,
+  ShieldAlert,
+  ArrowLeft
+} from 'lucide-react';
 
-interface Survey {
-  id: string;
-  title: string;
-  responseCount: number;
-  isActive: boolean;
-}
-
-const AnalyticsSelector: React.FC = () => {
+export const AnalyticsSelector: React.FC = () => {
   const { surveyId } = useParams<{ surveyId: string }>();
-
-  const [survey, setSurvey] = useState<Survey | null>(null);
+  const [surveyTitle, setSurveyTitle] = useState('Survey Analytics');
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     if (surveyId) {
-      fetchSurveyData();
+      loadSurvey();
     }
   }, [surveyId]);
 
-  const fetchSurveyData = async () => {
+  const loadSurvey = async () => {
     try {
-      // Get survey data from user surveys list
+      setLoading(true);
       const surveys = await surveyService.getUserSurveys();
-      const foundSurvey = surveys.find(s => s.id === surveyId);
-      
-      if (foundSurvey) {
-        setSurvey({
-          id: foundSurvey.id,
-          title: foundSurvey.title,
-          responseCount: foundSurvey.response_count || 0,
-          isActive: foundSurvey.is_active
-        });
-      }
-    } catch (error) {
-      console.error('Error fetching survey:', error);
+      const s = surveys.find((item) => item.id === surveyId);
+      if (s) setSurveyTitle(s.title);
+    } catch {
+      // Non-critical
     } finally {
       setLoading(false);
     }
   };
 
-  const analyticsOptions = [
+  const options = [
     {
-      id: 'basic',
+      title: 'Standard Analytics',
+      desc: 'Response rates, completion overview, question breakdowns, and timeline tracking.',
+      icon: <BarChart2 className="w-6 h-6 text-emerald-500" />,
+      link: `/survey-analytics/${surveyId}`,
+      badge: 'Recommended',
+    },
+    {
       title: 'Basic Analytics',
-      description: 'Essential metrics and key insights',
-      icon: <FiBarChart2 />,
-      color: '#3b82f6',
-      features: ['Response count', 'Completion rate', 'Basic trends', 'Quick insights'],
-      path: `/basic-analytics/${surveyId}`,
-      recommended: false
+      desc: 'Fast overview of high-level response counters, trendlines, and completion ratios.',
+      icon: <TrendingUp className="w-6 h-6 text-blue-500" />,
+      link: `/basic-analytics/${surveyId}`,
     },
     {
-      id: 'enhanced',
-      title: 'Enhanced Analytics',
-      description: 'Detailed visualizations with filtering',
-      icon: <FiTrendingUp />,
-      color: '#8b5cf6',
-      features: ['Advanced charts', 'Funnel analysis', 'Heatmaps', 'Device breakdown'],
-      path: `/enhanced-analytics/${surveyId}`,
-      recommended: false
+      title: 'Enhanced Visualizations',
+      desc: 'Heatmaps, funnel drop-off analysis, demographic distribution, and device metrics.',
+      icon: <Layers className="w-6 h-6 text-purple-500" />,
+      link: `/enhanced-analytics/${surveyId}`,
     },
     {
-      id: 'advanced',
-      title: 'Advanced Dashboard',
-      description: 'Comprehensive analysis tools',
-      icon: <FiActivity />,
-      color: '#06b6d4',
-      features: ['Question analysis', 'Response patterns', 'Time-based insights', 'Export options'],
-      path: `/advanced-analytics/${surveyId}`,
-      recommended: false
+      title: 'Advanced & Correlations',
+      desc: 'Statistical correlation matrices, cross-question filtering, and response patterns.',
+      icon: <Activity className="w-6 h-6 text-teal-500" />,
+      link: `/advanced-analytics/${surveyId}`,
     },
     {
-      id: 'comprehensive',
-      title: 'Comprehensive Dashboard',
-      description: 'All features with AI-powered insights',
-      icon: <FiZap />,
-      color: '#10b981',
-      features: ['AI insights', 'Predictive analytics', 'Data quality', 'Segment comparison'],
-      path: `/comprehensive-analytics/${surveyId}`,
-      recommended: true
+      title: 'Attention & Quality Detector',
+      desc: 'Detect speeders, straight-liners, automated bots, and verify data authenticity.',
+      icon: <ShieldAlert className="w-6 h-6 text-amber-500" />,
+      link: `/attention-analytics/${surveyId}`,
     },
-    {
-      id: 'attention',
-      title: 'Attention Analytics',
-      description: 'Monitor survey health and issues',
-      icon: <FiTarget />,
-      color: '#f59e0b',
-      features: ['Health monitoring', 'Issue detection', 'Smart recommendations', 'Alert system'],
-      path: `/attention-analytics/${surveyId}`,
-      recommended: false
-    }
   ];
 
-  if (loading) {
-    return (
-      <div className="analytics-selector">
-        <div className="loading-state">
-          <div className="spinner"></div>
-          <p>Loading analytics options...</p>
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <div className="analytics-selector">
-      <motion.div 
-        className="selector-header"
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
+    <div className="max-w-4xl mx-auto px-4 sm:px-6 py-10 w-full animate-fade-in">
+      <Link
+        to="/dashboard"
+        className="btn-secondary px-3.5 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 mb-6"
       >
-        <div className="header-content">
-          <h1>📊 Choose Your Analytics Experience</h1>
-          {survey && (
-            <div className="survey-info">
-              <h2>{survey.title}</h2>
-              <div className="survey-stats">
-                <span className="stat">
-                  <FiEye /> {survey.responseCount} responses
-                </span>
-                <span className={`status ${survey.isActive ? 'active' : 'inactive'}`}>
-                  {survey.isActive ? '🟢 Active' : '⏸️ Inactive'}
-                </span>
-              </div>
-            </div>
-          )}
-        </div>
-      </motion.div>
+        <ArrowLeft className="w-3.5 h-3.5" />
+        <span>Back to Dashboard</span>
+      </Link>
 
-      <div className="analytics-options">
-        {analyticsOptions.map((option, index) => (
-          <motion.div
-            key={option.id}
-            className={`analytics-option ${option.recommended ? 'recommended' : ''}`}
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: index * 0.1 }}
-            whileHover={{ y: -5, scale: 1.02 }}
-            whileTap={{ scale: 0.98 }}
+      <div className="pb-8 border-b border-slate-200 dark:border-slate-800 mb-8">
+        <h1 className="text-3xl font-black text-slate-900 dark:text-white tracking-tight">
+          Analytics Suite
+        </h1>
+        <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+          Select a dashboard tier to analyze <strong className="text-slate-800 dark:text-slate-200 font-semibold">{surveyTitle}</strong>
+        </p>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        {options.map((opt, idx) => (
+          <Link
+            key={idx}
+            to={opt.link}
+            className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm hover:shadow-card-hover transition-all flex flex-col justify-between group"
           >
-            {option.recommended && (
-              <div className="recommended-badge">
-                <FiStar /> Recommended
-              </div>
-            )}
-            
-            <Link to={option.path} className="option-link">
-              <div className="option-header">
-                <div 
-                  className="option-icon"
-                  style={{ backgroundColor: `${option.color}20`, color: option.color }}
-                >
-                  {option.icon}
+            <div>
+              <div className="flex items-center justify-between mb-4">
+                <div className="w-12 h-12 rounded-2xl bg-slate-50 dark:bg-slate-800 flex items-center justify-center">
+                  {opt.icon}
                 </div>
-                <div className="option-info">
-                  <h3>{option.title}</h3>
-                  <p>{option.description}</p>
-                </div>
-                <div className="option-arrow">
-                  <FiArrowRight />
-                </div>
+                {opt.badge && (
+                  <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
+                    {opt.badge}
+                  </span>
+                )}
               </div>
-              
-              <div className="option-features">
-                <ul>
-                  {option.features.map((feature, idx) => (
-                    <li key={idx}>
-                      <span className="feature-bullet">✓</span>
-                      {feature}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </Link>
-          </motion.div>
+              <h3 className="text-base font-bold text-slate-900 dark:text-white group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
+                {opt.title}
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed">
+                {opt.desc}
+              </p>
+            </div>
+
+            <div className="mt-6 pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+              <span>Launch Dashboard</span>
+              <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+            </div>
+          </Link>
         ))}
       </div>
-
-      <motion.div 
-        className="selector-footer"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ duration: 0.5, delay: 0.8 }}
-      >
-        <div className="footer-content">
-          <h3>💡 Not sure which to choose?</h3>
-          <p>
-            Start with <strong>Basic Analytics</strong> for quick insights, or jump to 
-            <strong> Comprehensive Dashboard</strong> for the full experience with AI-powered features.
-          </p>
-          <div className="quick-links">
-            <Link to="/attention-analytics" className="quick-link">
-              🎯 View All Survey Health
-            </Link>
-            <Link to="/analytics" className="quick-link">
-              📈 Overall Analytics
-            </Link>
-          </div>
-        </div>
-      </motion.div>
     </div>
   );
 };
