@@ -95,10 +95,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({ mode, onClose, onSwitchMod
         </button>
 
         <div className="mb-6">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 mb-3">
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>Welcome to SurvEase</span>
-          </div>
+          <p className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block"></span>
+            SurvEase Authentication
+          </p>
           <h2 className="text-2xl font-bold text-slate-900 dark:text-white">
             {mode === 'login' && 'Sign in to your account'}
             {mode === 'register' && 'Create your account'}

@@ -71,8 +71,138 @@
 
   /* Clean editorial card without fuzzy glowing borders */
   .clean-panel {
-    @apply bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg;
+    @apply bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl transition-all duration-200;
   }
+
+  .interactive-card {
+    @apply bg-white dark:bg-zinc-900 border border-zinc-200/90 dark:border-zinc-800 rounded-xl p-6 transition-all duration-200 hover:border-zinc-300 dark:hover:border-zinc-700 hover:shadow-sm hover:-translate-y-0.5;
+  }
+
+  /* Refined dot grid backgrounds */
+  .bg-grid-pattern {
+    background-image: radial-gradient(rgba(0, 0, 0, 0.08) 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+
+  .dark .bg-grid-pattern {
+    background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+
+  .bg-subtle-glow {
+    background: radial-gradient(circle at 50% 0%, rgba(22, 163, 74, 0.06) 0%, transparent 60%);
+  }
+
+  .dark .bg-subtle-glow {
+    background: radial-gradient(circle at 50% 0%, rgba(34, 197, 94, 0.08) 0%, transparent 70%);
+  }
+}
+
+/* Animations */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pulseGently {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.6;
+    transform: scale(0.95);
+  }
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-pulse-subtle {
+  animation: pulseGently 2.4s ease-in-out infinite;
+}
+
+/* Floo / Modern Stunning Hero Section Keyframes & Utilities */
+@keyframes floo-orb-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes floo-underline-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes floo-button-sweep {
+  0%, 60% {
+    left: -60%;
+  }
+  100% {
+    left: 130%;
+  }
+}
+
+@keyframes floo-caret-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+@keyframes floo-rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes floo-border-rotate {
+  to {
+    --a: 360deg;
+  }
+}
+
+.animate-orb-spin {
+  animation: floo-orb-spin 22s linear infinite;
+}
+
+.animate-underline-draw {
+  animation: floo-underline-draw 1.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation-delay: 0.3s;
+}
+
+.animate-button-sweep {
+  animation: floo-button-sweep 3s ease-in-out infinite;
+}
+
+.animate-caret-blink {
+  animation: floo-caret-blink 0.75s ease-in-out infinite;
+}
+
+.animate-rise {
+  animation: floo-rise 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.border-gradient-animated {
+  background: linear-gradient(60deg, rgba(22, 163, 74, 0.08), rgba(0, 0, 0, 0.01), rgba(22, 163, 74, 0.08));
+  border: 1px solid rgba(22, 163, 74, 0.2);
+}
+
+.dark .border-gradient-animated {
+  background: linear-gradient(60deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.02), rgba(255, 255, 255, 0.1));
+  border: 1px solid rgba(255, 255, 255, 0.12);
 }
 
 /* Spinner */

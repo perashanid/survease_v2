@@ -219,9 +219,6 @@ export const SurveyCreator: React.FC = () => {
       {/* Top Bar with actions */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-5 border-b border-zinc-200 dark:border-zinc-800 gap-4">
         <div>
-          <span className="text-xs font-mono font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
-            Study Authoring
-          </span>
           <h1 className="text-xl sm:text-2xl font-bold text-zinc-900 dark:text-white mt-0.5">
             {title || 'Untitled Survey'}
           </h1>
@@ -318,9 +315,8 @@ export const SurveyCreator: React.FC = () => {
                         className="flex items-center gap-2 p-2 rounded border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-xs text-zinc-700 dark:text-zinc-300"
                       >
                         <div
-                          className={`w-3.5 h-3.5 border border-zinc-300 dark:border-zinc-700 ${
-                            q.type === 'multiple_choice' ? 'rounded-full' : 'rounded'
-                          }`}
+                          className={`w-3.5 h-3.5 border border-zinc-300 dark:border-zinc-700 ${q.type === 'multiple_choice' ? 'rounded-full' : 'rounded'
+                            }`}
                         />
                         <span>{opt || `Option ${oIdx + 1}`}</span>
                       </div>

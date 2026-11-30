@@ -122,29 +122,41 @@ export const Dashboard: React.FC = () => {
 
       {/* Tabular Stats Strip */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 my-6">
-        <div className="p-4 rounded border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900">
-          <p className="text-xs font-mono text-zinc-400">Total Studies</p>
+        <div className="p-4 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 transition-all duration-150 hover:border-zinc-300 dark:hover:border-zinc-700 shadow-sm">
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-mono text-zinc-400 uppercase">Total Studies</p>
+            <FileText className="w-3.5 h-3.5 text-zinc-400" />
+          </div>
           <p className="text-2xl font-bold font-mono text-zinc-900 dark:text-white mt-1">
             {stats.totalSurveys}
           </p>
         </div>
 
-        <div className="p-4 rounded border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900">
-          <p className="text-xs font-mono text-zinc-400">Responses Collected</p>
+        <div className="p-4 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 transition-all duration-150 hover:border-zinc-300 dark:hover:border-zinc-700 shadow-sm">
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-mono text-zinc-400 uppercase">Responses Collected</p>
+            <Users className="w-3.5 h-3.5 text-emerald-600" />
+          </div>
           <p className="text-2xl font-bold font-mono text-zinc-900 dark:text-white mt-1">
             {stats.totalResponses}
           </p>
         </div>
 
-        <div className="p-4 rounded border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900">
-          <p className="text-xs font-mono text-zinc-400">Public Directory</p>
+        <div className="p-4 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 transition-all duration-150 hover:border-zinc-300 dark:hover:border-zinc-700 shadow-sm">
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-mono text-zinc-400 uppercase">Public Directory</p>
+            <Globe className="w-3.5 h-3.5 text-blue-500" />
+          </div>
           <p className="text-2xl font-bold font-mono text-zinc-900 dark:text-white mt-1">
             {stats.publicSurveys}
           </p>
         </div>
 
-        <div className="p-4 rounded border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 flex flex-col justify-between">
-          <p className="text-xs font-mono text-zinc-400">Points & Boosts</p>
+        <div className="p-4 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 flex flex-col justify-between transition-all duration-150 hover:border-zinc-300 dark:hover:border-zinc-700 shadow-sm">
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-mono text-zinc-400 uppercase">Points & Boosts</p>
+            <Zap className="w-3.5 h-3.5 text-amber-500 fill-current" />
+          </div>
           <Link to="/points" className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:underline">
             Manage Balance →
           </Link>
