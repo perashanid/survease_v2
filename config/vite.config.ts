@@ -16,6 +16,9 @@ export default defineConfig({
   },
   publicDir: path.resolve(__dirname, '../public'),
   base: '/',
+  css: {
+    postcss: path.resolve(__dirname, './postcss.config.js'),
+  },
   server: {
     port: 3000,
     proxy: {

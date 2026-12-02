@@ -118,10 +118,10 @@ app.get('/api', (req, res) => {
   });
 });
 
-// Database readiness middleware for serverless requests
-app.use(async (req, res, next) => {
-  // Skip DB connection for static files and health checks
-  if (req.path === '/health' || req.path === '/api/health' || req.path === '/api') {
+// Database readiness middleware for serverless API requests
+app.use('/api', async (req, res, next) => {
+  // Skip DB connection for health checks and root API info
+  if (req.path === '/' || req.path === '/health') {
     return next();
   }
 
@@ -188,7 +188,7 @@ app.use('/api', reciprocalRoutes);
 
 // Serve static files from frontend build (for standalone production servers, not Vercel)
 if (process.env.NODE_ENV === 'production' && !process.env.VERCEL) {
-  const frontendPath = path.join(__dirname, '../client');
+  const frontendPath = path.join(__dirname, './client');
   app.use(express.static(frontendPath));
   
   // Handle React routing - send all non-API requests to index.html

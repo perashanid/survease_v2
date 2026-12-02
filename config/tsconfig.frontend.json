@@ -26,6 +26,5 @@
   },
   "include": [
     "../client/**/*"
-  ],
-  "references": [{ "path": "./tsconfig.node.json" }]
+  ]
 }

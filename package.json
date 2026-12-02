@@ -3,14 +3,14 @@
   "version": "1.0.0",
   "description": "Survey Platform - Unified Full-Stack Application",
   "private": true,
-  "type": "module",
   "scripts": {
     "dev": "concurrently --kill-others-on-fail --prefix \"[{name}]\" --names \"API,CLIENT\" --prefix-colors \"bgBlue.bold,bgMagenta.bold\" \"npm run dev:api\" \"npm run dev:client\"",
     "dev:api": "nodemon --exec ts-node src/app.ts",
     "dev:client": "vite --config config/vite.config.ts",
     "build": "npm run build:api && npm run build:client",
     "build:api": "tsc -p config/tsconfig.api.json",
-    "build:client": "tsc -p config/tsconfig.frontend.json && vite build --config config/vite.config.ts",
+    "build:client": "tsc -p config/tsconfig.frontend.json --noEmit && vite build --config config/vite.config.ts",
+    "typecheck": "tsc --noEmit && tsc -p config/tsconfig.frontend.json --noEmit && tsc -p config/tsconfig.api.json --noEmit",
     "preview": "vite preview --config config/vite.config.ts",
     "start": "node dist/app.js",
     "vercel-build": "npm run build"

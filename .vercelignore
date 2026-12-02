@@ -4,6 +4,4 @@
 .env.local
 .env.*.local
 *.log
-backend/scripts
-backend/email-preview-*.html
-backend/coverage
+src/scripts

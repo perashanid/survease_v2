@@ -1,8 +1,10 @@
+const path = require('path');
+
 /** @type {import('tailwindcss').Config} */
-export default {
+module.exports = {
   content: [
-    "../index.html",
-    "../client/**/*.{js,ts,jsx,tsx}",
+    path.resolve(__dirname, '../client/index.html'),
+    path.resolve(__dirname, '../client/**/*.{js,ts,jsx,tsx}'),
   ],
   darkMode: ['class', '[data-theme="dark"]'],
   theme: {
