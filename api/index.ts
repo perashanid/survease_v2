@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { app } from '../backend/src/app';
-import { connectDatabase } from '../backend/src/config/database';
+import { app } from '../src/app';
+import { connectDatabase } from '../src/config/database';
 
 // Vercel serverless function handler
 export default async function handler(req: VercelRequest, res: VercelResponse) {

@@ -42,20 +42,13 @@ Thumbs.db
 # Deployment
 .vercel
 
-# Survey Platform specific
-# (covered by **/.env pattern above)
-
 # Test files
-backend/test-*.js
-backend/test-*.ts
-**/test-*.js
-**/test-*.ts
+test-*.js
+test-*.ts
 
 # Seed and utility scripts
-backend/scripts/seed-*.ts
-backend/scripts/*-user-*.ts
-backend/scripts/set-*.ts
-backend/scripts/test-*.ts
+scripts/seed-*.ts
+scripts/*-user-*.ts
+scripts/set-*.ts
+scripts/test-*.ts
 
-backend/send-simple-test.ts
-backend/check-brevo-status.ts
