@@ -1,5 +1,8 @@
 import axios from 'axios';
 
+// API base URL: Use environment variable if set, otherwise use relative path /api
+// Vercel rewrites will route /api/* requests to the backend service
+// In development, Vite proxy routes /api to localhost:8000
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api';
 
 // Simple in-memory cache for GET requests

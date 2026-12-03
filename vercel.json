@@ -1,6 +1,5 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "version": 2,
   "buildCommand": "npm run build",
   "outputDirectory": "frontend/dist",
   "rewrites": [
@@ -9,16 +8,13 @@
       "destination": "/api"
     },
     {
-      "source": "/api",
-      "destination": "/api"
-    },
-    {
       "source": "/health",
       "destination": "/api"
-    },
-    {
-      "source": "/(.*)",
-      "destination": "/index.html"
     }
-  ]
+  ],
+  "functions": {
+    "api/index.ts": {
+      "runtime": "nodejs20.x"
+    }
+  }
 }
