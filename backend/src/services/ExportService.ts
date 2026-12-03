@@ -1,6 +1,15 @@
 import PDFDocument from 'pdfkit';
 import { IAIInsight, ISurvey } from '../models';
-import { createCanvas } from 'canvas';
+
+// Optional canvas import for serverless compatibility
+let createCanvas: any = null;
+try {
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  createCanvas = require('canvas').createCanvas;
+} catch {
+  // Canvas not available in serverless environment
+  createCanvas = null;
+}
 
 export interface ExportOptions {
   includeVisualizations?: boolean;
@@ -175,6 +184,9 @@ export class ExportService {
    * Create a simple chart visualization (placeholder for future enhancement)
    */
   private createChartVisualization(data: any, type: string): Buffer {
+    if (!createCanvas) {
+      return Buffer.from('');
+    }
     // Create a simple canvas-based chart
     const canvas = createCanvas(600, 400);
     const ctx = canvas.getContext('2d');

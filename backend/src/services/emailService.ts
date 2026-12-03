@@ -8,21 +8,41 @@ const SMTP_SECURE = process.env.SMTP_SECURE === 'true';
 const SMTP_USER = process.env.SMTP_USER;
 const SMTP_PASSWORD = process.env.SMTP_PASSWORD;
 const EMAIL_FROM = process.env.EMAIL_FROM || 'noreply@surveyplatform.com';
-const FRONTEND_URL = process.env.FRONTEND_URL || 'http://localhost:5173';
+const FRONTEND_URL = process.env.FRONTEND_URL || (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : 'http://localhost:5173');
 
 // Brevo API configuration (fallback when SMTP is blocked)
 const BREVO_API_KEY = process.env.BREVO_API_KEY || process.env.SMTP_PASSWORD;
 const USE_BREVO_API = process.env.USE_BREVO_API === 'true' || !SMTP_USER;
 
-// Load enhanced email template
+// Load enhanced email template with fallback
 const loadEnhancedTemplate = (): string => {
   try {
     const templatePath = path.join(__dirname, '../../email-template-enhanced.html');
-    return fs.readFileSync(templatePath, 'utf-8');
+    if (fs.existsSync(templatePath)) {
+      return fs.readFileSync(templatePath, 'utf-8');
+    }
   } catch (error) {
-    console.error('❌ Failed to load enhanced email template:', error);
-    throw new Error('Email template not found');
+    console.warn('⚠️ Could not load template file from disk, using fallback template');
   }
+
+  // Fallback HTML template for serverless environments
+  return `<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><title>Reset Your Password</title></head>
+<body style="font-family: Arial, sans-serif; background-color: #f4f4f4; margin: 0; padding: 20px;">
+  <table role="presentation" style="max-width: 600px; margin: 0 auto; background: #ffffff; border-radius: 8px; padding: 40px;">
+    <tr><td style="text-align: center;"><h1 style="color: #10b981;">SurvEase</h1></td></tr>
+    <tr><td>
+      <p>Hi John Doe,</p>
+      <p>You requested a password reset for your SurvEase account. Click the button below to reset your password:</p>
+      <div style="text-align: center; margin: 30px 0;">
+        <a href="https://survease.onrender.com/reset-password?token=sample" style="background: #10b981; color: #ffffff; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold; display: inline-block;">Reset Password</a>
+      </div>
+      <p style="color: #666; font-size: 14px;">If you did not request this, please ignore this email. This link will expire soon.</p>
+    </td></tr>
+  </table>
+</body>
+</html>`;
 };
 
 export class EmailService {

@@ -16,8 +16,7 @@ const InvitationTokenSchema = new Schema<IInvitationToken>({
   survey_id: {
     type: Schema.Types.ObjectId,
     ref: 'Survey',
-    required: true,
-    index: true
+    required: true
   },
   token: {
     type: String,

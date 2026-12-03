@@ -30,7 +30,7 @@ export class SegmentationService {
 
     // Handle undefined criteria (for "All Responses" segment)
     if (!criteria) {
-      return await Response.find(query).lean() as IResponse[];
+      return await Response.find(query).lean() as unknown as IResponse[];
     }
 
     // Date range filter
@@ -83,7 +83,7 @@ export class SegmentationService {
       });
     }
 
-    return responses as IResponse[];
+    return responses as unknown as IResponse[];
   }
 
   /**

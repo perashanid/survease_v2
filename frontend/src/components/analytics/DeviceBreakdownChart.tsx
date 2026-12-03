@@ -71,7 +71,7 @@ const DeviceBreakdownChart: React.FC<DeviceBreakdownProps> = ({
               cx="50%"
               cy="50%"
               outerRadius={80}
-              label={({ name, percentage }) => `${name} ${percentage}%`}
+              label={(entry: any) => `${entry.name} ${entry.percentage}%`}
             >
               {deviceChartData.map((_, index) => (
                 <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />

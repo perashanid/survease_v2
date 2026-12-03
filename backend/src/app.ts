@@ -8,11 +8,13 @@ function validateEnvironment() {
   
   if (missing.length > 0) {
     console.error('❌ Missing required environment variables:', missing.join(', '));
-    console.error('Please check your .env file');
-    process.exit(1);
+    console.error('Please configure these in your .env or Vercel dashboard');
+    if (!process.env.VERCEL && process.env.NODE_ENV !== 'test') {
+      process.exit(1);
+    }
+  } else {
+    console.log('✅ Environment variables validated');
   }
-  
-  console.log('✅ Environment variables validated');
 }
 
 validateEnvironment();
@@ -29,8 +31,8 @@ import authRoutes from './routes/auth';
 const app = express();
 const PORT = process.env.PORT || 8000;
 
-// Trust proxy only for Render's IPs
-app.set('trust proxy', ['loopback', 'linklocal', 'uniquelocal']);
+// Trust proxy (required for Vercel and reverse proxies)
+app.set('trust proxy', 1);
 
 // Compression middleware - compress all responses
 app.use(compression({
@@ -49,9 +51,9 @@ app.use(helmet({
   crossOriginEmbedderPolicy: false
 }));
 
-// CORS configuration
+// CORS configuration (supports relative requests and external origins with credentials)
 const corsOptions = {
-  origin: '*', // Allow all origins temporarily for debugging
+  origin: true,
   credentials: true,
   optionsSuccessStatus: 200,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
@@ -106,6 +108,47 @@ app.get('/health', (req, res) => {
   });
 });
 
+// Root API info endpoint
+app.get('/api', (req, res) => {
+  res.json({
+    success: true,
+    message: 'SurvEase API is running',
+    version: '1.0.0',
+    timestamp: new Date().toISOString()
+  });
+});
+
+// Database readiness middleware for serverless requests
+app.use(async (req, res, next) => {
+  // Skip DB connection for static files and health checks
+  if (req.path === '/health' || req.path === '/api/health' || req.path === '/api') {
+    return next();
+  }
+
+  try {
+    const isConnected = await connectDatabase();
+    if (!isConnected && process.env.NODE_ENV === 'production') {
+      return res.status(503).json({
+        success: false,
+        error: {
+          code: 'DATABASE_UNAVAILABLE',
+          message: 'Database connection failed. Please ensure MONGODB_URI is correctly configured.'
+        }
+      });
+    }
+    next();
+  } catch (err) {
+    console.error('Database connection middleware error:', err);
+    return res.status(500).json({
+      success: false,
+      error: {
+        code: 'DATABASE_ERROR',
+        message: 'Internal server error while connecting to database'
+      }
+    });
+  }
+});
+
 // Import all routes
 import healthRoutes from './routes/health';
 import surveyRoutes from './routes/surveys';
@@ -143,8 +186,8 @@ app.use('/api/notifications', notificationRoutes);
 app.use('/api/profile', profileRoutes);
 app.use('/api', reciprocalRoutes);
 
-// Serve static files from frontend build (for production)
-if (process.env.NODE_ENV === 'production') {
+// Serve static files from frontend build (for standalone production servers, not Vercel)
+if (process.env.NODE_ENV === 'production' && !process.env.VERCEL) {
   const frontendPath = path.join(__dirname, '../../frontend/dist');
   app.use(express.static(frontendPath));
   
@@ -153,7 +196,7 @@ if (process.env.NODE_ENV === 'production') {
     res.sendFile(path.join(frontendPath, 'index.html'));
   });
 } else {
-  // 404 handler for development
+  // 404 handler for development or serverless API
   app.use('*', (req, res) => {
     res.status(404).json({
       success: false,

@@ -4,21 +4,21 @@ import { PatternDetector } from './PatternDetector';
 import { StatisticsEngine } from './StatisticsEngine';
 
 export class AIService {
-  private genAI: GoogleGenerativeAI;
-  private model: any;
+  private genAI: GoogleGenerativeAI | null = null;
+  private model: any = null;
   private patternDetector: PatternDetector;
   private statsEngine: StatisticsEngine;
 
   constructor() {
     const apiKey = process.env.GEMINI_API_KEY || '';
-    if (!apiKey) {
-      throw new Error('GEMINI_API_KEY is not configured');
+    if (apiKey) {
+      this.genAI = new GoogleGenerativeAI(apiKey);
+      this.model = this.genAI.getGenerativeModel({ 
+        model: process.env.GEMINI_MODEL || 'gemini-2.0-flash-exp'
+      });
+    } else {
+      console.warn('⚠️ GEMINI_API_KEY is not configured. AI features will require GEMINI_API_KEY in environment variables.');
     }
-    
-    this.genAI = new GoogleGenerativeAI(apiKey);
-    this.model = this.genAI.getGenerativeModel({ 
-      model: process.env.GEMINI_MODEL || 'gemini-2.0-flash-exp'
-    });
     this.patternDetector = new PatternDetector();
     this.statsEngine = new StatisticsEngine();
   }
@@ -57,6 +57,10 @@ export class AIService {
 
     // Create prompt for AI summary
     const prompt = this.createSummaryPrompt(survey, responses, questionInsights);
+
+    if (!this.model) {
+      throw new Error('GEMINI_API_KEY is not configured. Please set GEMINI_API_KEY in your environment variables.');
+    }
 
     try {
       const result = await this.model.generateContent(prompt);
@@ -160,6 +164,10 @@ export class AIService {
   ): Promise<IRecommendation[]> {
     if (patterns.length === 0 && summary.response_statistics.total_responses < 10) {
       return [];
+    }
+
+    if (!this.model) {
+      return this.generateFallbackRecommendations(patterns, summary);
     }
 
     const prompt = this.createRecommendationsPrompt(survey, patterns, summary);

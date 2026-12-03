@@ -65,7 +65,6 @@ const QualityRuleSchema = new Schema<IQualityRule>({
 });
 
 // Indexes for better performance
-QualityRuleSchema.index({ survey_id: 1 });
 QualityRuleSchema.index({ user_id: 1 });
 
 // Update the updated_at timestamp before saving
